@@ -1,0 +1,146 @@
+/**
+******************************************************************************
+* @file           : frecord.hpp
+* @version        : v1.0
+* @brief          : 简化数值打印
+******************************************************************************
+* @attention
+*
+* Copyright (c) 2024 ACTION
+* All rights reserved.
+******************************************************************************
+*/
+#ifndef _FRECORD_HPP_
+#define _FRECORD_HPP_
+
+// #include <common.hpp>
+#include <cstring>
+#include <dirent.h>
+#include <iomanip>
+#include <iostream>
+#include <fstream>
+#include <map>
+#include <memory>
+#include <opencv4/opencv2/opencv.hpp>
+#include <sstream>
+#include <stdint.h>
+#include <string.h>
+#include <sys/stat.h>
+#include <sys/types.h>
+#include <time.h>
+#include <type_traits>
+#include <variant>
+#include <vector>
+
+
+//输出文件路径
+#define FILE_PATH "./record/"
+
+class frecord
+{
+public:
+  explicit frecord(std::string foldername);
+  ~frecord();
+private:
+  std::string Convert(int num);
+  std::string GetTimeString();
+public:
+  std::fstream recordfile;
+  std::string filename;
+};
+
+class Recorder
+{
+  private:
+    std::shared_ptr<frecord> recordFile;                                    //指向输出文件类的指针
+    std::map<std::string, std::variant<float, bool, int, uint32_t>> dataRecordMap;//存储数据的map,std::variant<float, bool, int, uint32_t>是高级联合体
+    std::shared_ptr<std::vector<std::string>> dataOrderVector;              //存储数据的顺序
+  public:
+    Recorder(std::string dataName);
+    ~Recorder();
+    template <typename T> void PushToRecord(T data, std::string dataName);   //将数据存入map
+    void PrintToFile();                                                      //将数据写入文件                        
+};
+
+template <typename T>
+void Recorder::PushToRecord(T data, std::string dataName)
+{
+  //DebugRecordData tempData;
+  std::variant<float, bool, int, uint32_t> tempData;
+  //根据数据类型存入数据
+  if(std::is_same<T, float>::value || std::is_same<T, double>::value)
+  {
+    tempData = (float)data;
+  }
+  else if(std::is_same<T, bool>::value)
+  {
+    tempData = (bool)data;
+  }
+  else if(std::is_same<T, int32_t>::value || std::is_same<T, int64_t>::value || std::is_same<T, int16_t>::value || std::is_same<T, int8_t>::value)
+  {
+    tempData = (int)data;
+  }
+  else if(std::is_same<T, uint32_t>::value || std::is_same<T, uint64_t>::value || std::is_same<T, uint16_t>::value || std::is_same<T, uint8_t>::value)
+  {
+    tempData = (unsigned int)data;
+  }
+
+  std::map<std::string, std::variant<float, bool, int, uint32_t>>::iterator it = dataRecordMap.find(dataName);
+
+  //检查是否已经有同名的数据
+  if(it != dataRecordMap.end())
+  {
+    {
+      //相同就更新
+      dataRecordMap[dataName] = tempData;
+      return;
+    }
+  }
+  else
+  {
+    //如果没有同名数据，就新建并插入
+    dataRecordMap[dataName] = tempData;
+    dataOrderVector->push_back(dataName);
+  }
+}
+
+
+struct DataInThreads
+{
+  DataInThreads() = default;
+  ~DataInThreads() = default;
+  DataInThreads(DataInThreads&& other) noexcept;
+  DataInThreads& operator=(DataInThreads&& other) noexcept;
+  DataInThreads(const DataInThreads& other);
+  DataInThreads& operator=(const DataInThreads& other);
+  cv::Mat left_src;
+  cv::Mat right_src;
+  cv::Mat left_corr;
+  cv::Mat right_corr;
+  cv::Mat left_resized;
+  cv::Mat right_resized;
+  cv::Point top_left;
+  cv::Point top_right;
+
+  std::vector<uint64_t> timestamps;
+
+  // std::vector<det::Object> left_ball_objects;
+  // std::vector<det::Object> right_ball_objects;
+  cv::Mat left_cropped_frame;
+  cv::Mat right_cropped_frame;
+  int left_obj_x = 0;
+  int left_obj_y = 0;
+  int right_obj_x = 0;
+  int right_obj_y = 0;
+  int crop_l = 0;
+  int crop_r = 0;
+  float scale_l = 1.0f;
+  float scale_r = 1.0f;
+
+  float x = 0.0f;
+  float y = 0.0f;
+  float z = 0.0f;
+};
+
+
+#endif
