@@ -17,16 +17,16 @@
 #include <string>
 #include <termios.h>
 #include <unistd.h>
-// #include <cuda_runtime_api.h>
+#include <cuda_runtime_api.h>
 // #include "rclcpp/rclcpp.hpp"
 #include <opencv4/opencv2/opencv.hpp>
 
 #include "actCamera.hpp"
 #include "depth_calculating.hpp"
-// #include "igevpp_engine.hpp"
+#include "igevpp_engine.hpp"
 #include "keyboard.hpp"
 // #include "node.hpp"
-// #include "yolov8.hpp"
+#include "yolov8.hpp"
 #include "frecord.hpp"
 #include "autoThread.hpp"
 
@@ -39,16 +39,16 @@ atomic<bool> should_exit(false);
 MindVision mvcamera;
 ActL515 l515_camera;
 DepthCal depth_cal;
-// YOLOv8 *yolov8_left;
-// YOLOv8 *yolov8_right;
+YOLOv8 *yolov8_left;
+YOLOv8 *yolov8_right;
 // YOLOv8 *yolov8_l515;
-// IGEV *igevpp;
+IGEV *igevpp;
 std::unique_ptr<KeyboardHandler> keyboard = std::make_unique<KeyboardHandler>();
 cv::TickMeter tk;
 
 ThreadChannel<DataInThreads> update_preprocess;
 ThreadChannel<DataInThreads> preprocess_recognize;
-// ThreadChannel<DataInThreads> recognize_depth;
+ThreadChannel<DataInThreads> recognize_depth;
 // std::shared_ptr<BinocularCameraNode> node;
 
 //信号处理函数
@@ -58,8 +58,8 @@ void sigint_handler(int signum)
     should_exit = true;
     
     update_preprocess.cond.notify_all();
-    // preprocess_recognize.cond.notify_all();
-    // recognize_depth.cond.notify_all();
+    preprocess_recognize.cond.notify_all();
+    recognize_depth.cond.notify_all();
 }
 
 void get_time(DataInThreads& data)
@@ -96,31 +96,31 @@ void bi_preprocess(DataInThreads& data)
     get_time(data);
 }
 
-// void bi_recognize(DataInThreads& data)
-// {
-//     yolov8_left->deal_stereo_roi(data, LEFT);
-//     yolov8_right->deal_stereo_roi(data, RIGHT);
-//     get_time(data);
-// }
+void bi_recognize(DataInThreads& data)
+{
+    yolov8_left->deal_stereo_roi(data, LEFT);
+    yolov8_right->deal_stereo_roi(data, RIGHT);
+    get_time(data);
+}
 
-// void bi_depth(DataInThreads& data)
-// {
-//     static uint64_t last_time = 0;
-//     igevpp->deal_igev(data);
-//     get_time(data);
+void bi_depth(DataInThreads& data)
+{
+    static uint64_t last_time = 0;
+    igevpp->deal_igev(data);
+    get_time(data);
 
-//     if(node && data.z > 100)
-//     {
-//         uint64_t current_time = data.timestamps.back();
-//         if(last_time > 0)
-//         {
-//             double time_diff = (current_time - last_time) / 1e6;
-//             cout << "time_diff: " << time_diff << endl;
-//         }
-//         last_time = current_time;
-//         node->publish_ball_info(data.x, data.y, data.z);
-//     }
-// }
+    // if(node && data.z > 100)
+    // {
+    //     uint64_t current_time = data.timestamps.back();
+    //     if(last_time > 0)
+    //     {
+    //         double time_diff = (current_time - last_time) / 1e6;
+    //         cout << "time_diff: " << time_diff << endl;
+    //     }
+    //     last_time = current_time;
+    //     node->publish_ball_info(data.x, data.y, data.z);
+    }
+}
 
 // // TODO：深度判断是否可以击球，这里先不做修改
 // void l515ThreadFunc(std::shared_ptr<BinocularCameraNode> node)
@@ -216,27 +216,27 @@ int main(int argc, char* argv[])
     // rclcpp::init(argc,argv);
     // node = std::make_shared<BinocularCameraNode>();
     signal(SIGINT, sigint_handler);
-    // cudaSetDevice(0);
+    cudaSetDevice(0);
 
-    // const std::string modelPathDepth = "/home/action/rt_model_simplified_256.engine";
-    // const std::string engine_file_path{"/home/action/code/25_volleyball_PC/src/binocular_camera/modejson/volleyball-newnew.engine"};
-    // igevpp = new IGEV(modelPathDepth);
-    // igevpp->make_pipe(true);
-    // yolov8_left = new YOLOv8(engine_file_path);
-    // yolov8_left->make_pipe(true);
-    // yolov8_right = new YOLOv8(engine_file_path);
-    // yolov8_right->make_pipe(true);
+    const std::string modelPathDepth = "/home/action/rt_model_simplified_256.engine";
+    const std::string engine_file_path{"/home/action/code/25_volleyball_PC/src/binocular_camera/modejson/volleyball-newnew.engine"};
+    igevpp = new IGEV(modelPathDepth);
+    igevpp->make_pipe(true);
+    yolov8_left = new YOLOv8(engine_file_path);
+    yolov8_left->make_pipe(true);
+    yolov8_right = new YOLOv8(engine_file_path);
+    yolov8_right->make_pipe(true);
     // yolov8_l515 = new YOLOv8(engine_file_path);
     // yolov8_l515->make_pipe(true);
 
     {
-        AutoThread<DataInThreads> update_thread(nullptr, &update_preprocess, bi_update, should_exit);
-        AutoThread<DataInThreads> preprocess_thread(&update_preprocess, nullptr, bi_preprocess, should_exit);
-
         // AutoThread<DataInThreads> update_thread(nullptr, &update_preprocess, bi_update, should_exit);
-        // AutoThread<DataInThreads> preprocess_thread(&update_preprocess, &preprocess_recognize, bi_preprocess, should_exit);
-        // AutoThread<DataInThreads> recognize_thread(&preprocess_recognize, &recognize_depth, bi_recognize, should_exit);
-        // AutoThread<DataInThreads> depth_thread(&recognize_depth, nullptr, bi_depth, should_exit);
+        // AutoThread<DataInThreads> preprocess_thread(&update_preprocess, nullptr, bi_preprocess, should_exit);
+
+        AutoThread<DataInThreads> update_thread(nullptr, &update_preprocess, bi_update, should_exit);
+        AutoThread<DataInThreads> preprocess_thread(&update_preprocess, &preprocess_recognize, bi_preprocess, should_exit);
+        AutoThread<DataInThreads> recognize_thread(&preprocess_recognize, &recognize_depth, bi_recognize, should_exit);
+        AutoThread<DataInThreads> depth_thread(&recognize_depth, nullptr, bi_depth, should_exit);
         while(!should_exit.load())
         {
             std::this_thread::sleep_for(std::chrono::milliseconds(1));
@@ -244,10 +244,10 @@ int main(int argc, char* argv[])
     }
 
     //释放资源
-    // delete yolov8_left;
-    // delete yolov8_right;
+    delete yolov8_left;
+    delete yolov8_right;
     // delete yolov8_l515;
-    // delete igevpp;
+    delete igevpp;
     cv::destroyAllWindows();
 
     //关闭ROS2

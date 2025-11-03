@@ -1,14 +1,14 @@
 cmake_minimum_required(VERSION 3.5)
 
+project(binocular_camera)
+
 # 若不想编译时有警告，可注释或保留
 add_definitions(-w)
 
 # CUDA 配置
-#set(CMAKE_CUDA_ARCHITECTURES 60 61 62 70 72 75 86)
-#set(CMAKE_CUDA_COMPILER /usr/local/cuda/bin/nvcc)
-#enable_language(CXX CUDA)
-
-project(binocular_camera)
+set(CMAKE_CUDA_ARCHITECTURES 60 61 62 70 72 75 86)
+set(CMAKE_CUDA_COMPILER /usr/local/cuda/bin/nvcc)
+enable_language(CXX CUDA)
 
 # 通用编译选项
 set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -std=c++17 -O3 -g")
@@ -34,11 +34,11 @@ set(CMAKE_CXX_FLAGS_RELEASE "-O3 -Wall")
 
 # 第三方库
 ## 1) EIGEN
-#set(Eigen3_DIRS /usr/share/eigen3/cmake)
-#find_package(Eigen3 REQUIRED)
+set(Eigen3_DIRS /usr/share/eigen3/cmake)
+find_package(Eigen3 REQUIRED)
 
 ## 2) CUDA
-#find_package(CUDA REQUIRED)
+find_package(CUDA REQUIRED)
 
 ## 3) OpenCV
 set(OpenCV_DIR /usr/local/lib/cmake/opencv4)
@@ -50,7 +50,7 @@ find_package(PCL REQUIRED)
 
 ## 6) TensorRT
 # 不要再把 TensorRT_LIBRARIES 设置成目录，而是后面用 link_directories 指定目录
-#set(TENSORRT_DIR /home/action/TensorRT-10.10.0.31.Linux.x86_64-gnu.cuda-11.8/TensorRT-10.10.0.31)
+set(TENSORRT_DIR /home/pswaction/TensorRT-10.10.0.31)
 
 # realsense
 set(realsense2_DIR /usr/share/realsense2)
@@ -75,12 +75,12 @@ link_libraries(
 # 头文件
 # =========================================
 include_directories(
-#  ${CUDA_INCLUDE_DIRS}
+  ${CUDA_INCLUDE_DIRS}
   ${realsense2_INCLUDE_DIR}
   ${OpenCV_INCLUDE_DIRS}
   ${PCL_INCLUDE_DIRS}
-#  ${Eigen3_INCLUDE_DIRS}
-#  ${TENSORRT_DIR}/include
+  ${Eigen3_INCLUDE_DIRS}
+  ${TENSORRT_DIR}/include
   # MVSDK 头文件所在位置(如果有需要)
   # /home/action/MVSDK/include
   
@@ -107,6 +107,7 @@ add_executable(binocular_camera
         src/keyboard.cpp
         src/frecord.cpp
         src/depth_calculating.cpp
+        src/yolov8.cpp
 )
 
 
@@ -121,9 +122,9 @@ add_executable(binocular_camera
 # 3) 其他第三方库
 target_link_libraries(binocular_camera
   # TensorRT
-#  nvinfer
-#  nvinfer_plugin
-#  cudart
+  nvinfer
+  nvinfer_plugin
+  cudart
 
   # 你从 PCL / OpenCV / CUDA / realsense2 里抽象出来的库
   # PCL 一般需要的 ${PCL_LIBRARIES}，OpenCV 用 ${OpenCV_LIBS} 等
