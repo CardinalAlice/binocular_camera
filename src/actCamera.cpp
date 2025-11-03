@@ -154,6 +154,7 @@ void MindVision::frame_update(){
     for(int i = 0; i < CAMERA_NUM; i++){
         if(CameraGetImageBuffer(hCamera[i],&sFrameInfo[i],&pbyBuffer[i],1000) == CAMERA_STATUS_SUCCESS){
 		    // 将获得的相机原始输出图像数据进行处理，叠加饱和度、颜色增益和校正、降噪等处理效果
+            get_time(i);
             tk.reset();
 		    tk.start();
 			CameraImageProcess(hCamera[i], pbyBuffer[i], g_pRgbBuffer[i],&sFrameInfo[i]);
@@ -187,6 +188,13 @@ void MindVision::print_info(tSdkCameraCapbility* tCapability){
     cout << "skip模式: " << tCapability->sResolutionRange.uSkipModeMask 
     << "求和模式: " << tCapability->sResolutionRange.uBinSumModeMask
     << "求均值模式: " << tCapability->sResolutionRange.uBinAverageModeMask << endl;
+}
+//获取当前时间
+void MindVision::get_time(int camera_number)
+{
+    auto now = std::chrono::high_resolution_clock::now();
+    auto duration = now.time_since_epoch();
+    timestamps[camera_number] = std::chrono::duration_cast<std::chrono::microseconds>(duration).count();
 }
 
 /**

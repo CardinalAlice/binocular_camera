@@ -77,14 +77,15 @@ void bi_update(DataInThreads& data)
     mvcamera.frame_update();
     data.left_src = mvcamera.get_frame_l();
     data.right_src = mvcamera.get_frame_r();
-    get_time(data);
+    date.left_timestamp = mvcamera.timestamps[0];
+    date.right_timestamp = mvcamera.timestamps[1];
     if (data.left_src.empty() || data.right_src.empty()) {
         std::cout << "[Warning] 2个摄像机未成功连接!!!" << std::endl;
         should_exit = true;
     }
     if (!data.left_src.empty() && !data.right_src.empty()) {
-        keyboard->monitor_img(data.left_src, "left");
-        keyboard->monitor_img(data.right_src, "right");
+        keyboard->monitor_img(data.left_src, date.left_timestamp, "left");
+        keyboard->monitor_img(data.right_src, date.right_timestamp, "right");
     }
 }
 

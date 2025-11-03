@@ -14,7 +14,7 @@ public:
     KeyboardHandler();
     ~KeyboardHandler();
     
-    void monitor_img(const cv::Mat& img, const std::string& window_name);
+    void monitor_img(const cv::Mat& img, u_int64_t& times, const std::string& window_name);
 
 private:
     void keyboard_thread_func();
@@ -34,7 +34,7 @@ private:
     // TODO: 采集目录
     const std::string CAPTURE_DIR = "/home/pswaction/Action/CameraCode/binocular_camera/data";
     std::atomic<int> image_counter_{0};
-    struct timeval time;
+    struct tim  eval time;
     struct tm* standard_time;
 };
 

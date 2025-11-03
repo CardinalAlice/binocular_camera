@@ -24,7 +24,7 @@ KeyboardHandler::~KeyboardHandler()
     restore_terminal();
 }
 
-void KeyboardHandler::monitor_img(const cv::Mat& img, const std::string& window_name)
+void KeyboardHandler::monitor_img(const cv::Mat& img, u_int64_t& times, std::string& window_name)
 {
     cv::namedWindow(window_name, cv::WINDOW_NORMAL);
     cv::imshow(window_name, img);
@@ -41,8 +41,10 @@ void KeyboardHandler::monitor_img(const cv::Mat& img, const std::string& window_
     {
         cv::waitKey(1);
     }
-    gettimeofday(&time, nullptr);
-    standard_time = std::localtime(&time.tv_sec);
+    // gettimeofday(&time, nullptr);
+    std::time_t secondtimes = static_cast<std::time_t>(times / 1000000);
+    standard_time = std::localtime(&secondtimes);
+
     std::string dir_name = CAPTURE_DIR + "/" + window_name;
     if(access(dir_name.c_str(), F_OK) != 0)
     {
@@ -50,7 +52,7 @@ void KeyboardHandler::monitor_img(const cv::Mat& img, const std::string& window_
     }
     std::string filename = dir_name + "/" + std::to_string(standard_time->tm_year + 1900) + "-" + std::to_string(standard_time->tm_mon + 1) + "-"
                             + std::to_string(standard_time->tm_mday) + "-" + std::to_string(standard_time->tm_hour) + "-" + std::to_string(standard_time->tm_min) + "-"
-                            + std::to_string(standard_time->tm_sec) + + "-" + std::to_string(time.tv_usec) + ".jpg";
+                            + std::to_string(standard_time->tm_sec) + + "-" + std::to_string(times%1000000) + ".jpg";
     if(auto_capture_ || is_bino_capture_auto_)
     {
         if (window_name == "left") {
