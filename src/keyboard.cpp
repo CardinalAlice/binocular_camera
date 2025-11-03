@@ -24,7 +24,7 @@ KeyboardHandler::~KeyboardHandler()
     restore_terminal();
 }
 
-void KeyboardHandler::monitor_img(const cv::Mat& img, u_int64_t& times, std::string& window_name)
+void KeyboardHandler::monitor_img(const cv::Mat& img, u_int64_t& times, const std::string& window_name)
 {
     cv::namedWindow(window_name, cv::WINDOW_NORMAL);
     cv::imshow(window_name, img);

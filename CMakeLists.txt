@@ -39,6 +39,7 @@ find_package(Eigen3 REQUIRED)
 
 ## 2) CUDA
 find_package(CUDA REQUIRED)
+set(CUDA_INCLUDE_DIRS /usr/local/cuda-11.8/targets/x86_64-linux/lib/;/usr/lib/;/usr/local/cuda/include)
 
 ## 3) OpenCV
 set(OpenCV_DIR /usr/local/lib/cmake/opencv4)

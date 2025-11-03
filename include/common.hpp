@@ -24,7 +24,7 @@
 
 class Logger: public nvinfer1::ILogger {
 public:
-    nvinfer1::Icv::Logger::Severity reportableSeverity;
+    nvinfer1::ILogger::Severity reportableSeverity;
 
     explicit Logger(nvinfer1::ILogger::Severity severity = nvinfer1::ILogger::Severity::kINFO):
         reportableSeverity(severity)

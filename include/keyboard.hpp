@@ -34,7 +34,7 @@ private:
     // TODO: 采集目录
     const std::string CAPTURE_DIR = "/home/pswaction/Action/CameraCode/binocular_camera/data";
     std::atomic<int> image_counter_{0};
-    struct tim  eval time;
+    struct timeval time;
     struct tm* standard_time;
 };
 

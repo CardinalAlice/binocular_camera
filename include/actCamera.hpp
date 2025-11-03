@@ -44,6 +44,9 @@ public:
         return CameraSetGain(hCamera[cam_id], r, g, b);
     }
     int fps_count = 0;
+	uint64_t                timestamps[CAMERA_NUM];         // 左右相机时间戳
+
+
 private:
     unsigned char*          g_pRgbBuffer[CAMERA_NUM];       // 处理后数据缓存区
     int                     iCameraCounts = CAMERA_NUM;	    // 设备个数
@@ -54,7 +57,6 @@ private:
     tSdkFrameHead           sFrameInfo[CAMERA_NUM];			// 图像的帧头信息，包括长宽、曝光时间等
     BYTE*			        pbyBuffer[CAMERA_NUM];			// 指向原始图像的指针
     Mat                     rgb_frame[CAMERA_NUM];          // 转换到Mat格式的图像
-	uint64_t                timestamps[CAMERA_NUM];         // 左右相机时间戳
 
     cv::TickMeter tk;
     vector<int> total_frame, capture_frame, lost_frame;

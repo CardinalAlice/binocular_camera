@@ -31,6 +31,7 @@
 #include <type_traits>
 #include <variant>
 #include <vector>
+# include "common.hpp"
 
 
 //输出文件路径
@@ -126,8 +127,8 @@ struct DataInThreads
   uint64_t left_timestamp;
   uint64_t right_timestamp;
 
-  // std::vector<det::Object> left_ball_objects;
-  // std::vector<det::Object> right_ball_objects;
+  std::vector<det::Object> left_ball_objects;
+  std::vector<det::Object> right_ball_objects;
   cv::Mat left_cropped_frame;
   cv::Mat right_cropped_frame;
   int left_obj_x = 0;

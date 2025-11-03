@@ -77,15 +77,15 @@ void bi_update(DataInThreads& data)
     mvcamera.frame_update();
     data.left_src = mvcamera.get_frame_l();
     data.right_src = mvcamera.get_frame_r();
-    date.left_timestamp = mvcamera.timestamps[0];
-    date.right_timestamp = mvcamera.timestamps[1];
+    data.left_timestamp = mvcamera.timestamps[0];
+    data.right_timestamp = mvcamera.timestamps[1];
     if (data.left_src.empty() || data.right_src.empty()) {
         std::cout << "[Warning] 2个摄像机未成功连接!!!" << std::endl;
         should_exit = true;
     }
     if (!data.left_src.empty() && !data.right_src.empty()) {
-        keyboard->monitor_img(data.left_src, date.left_timestamp, "left");
-        keyboard->monitor_img(data.right_src, date.right_timestamp, "right");
+        keyboard->monitor_img(data.left_src, data.left_timestamp, "left");
+        keyboard->monitor_img(data.right_src, data.right_timestamp, "right");
     }
 }
 
@@ -120,7 +120,7 @@ void bi_depth(DataInThreads& data)
     //     }
     //     last_time = current_time;
     //     node->publish_ball_info(data.x, data.y, data.z);
-    }
+    // }
 }
 
 // // TODO：深度判断是否可以击球，这里先不做修改
