@@ -317,6 +317,7 @@ float IGEV::get_averagedisp(const cv::Mat& disparity,int x,int y){
 
 void IGEV::deal_igev(DataInThreads& data)
 {
+    extern int fps_get;
     try
     {
         cv::Mat newdisparity;
@@ -361,6 +362,7 @@ void IGEV::deal_igev(DataInThreads& data)
             recorder1.PushToRecord(x,"x");
             recorder1.PushToRecord(y,"y");
             recorder1.PushToRecord(depth,"z");
+            recorder1.PushToRecord(fps_get,"fps");
             recorder1.PrintToFile();
         }
     }

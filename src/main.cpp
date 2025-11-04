@@ -35,6 +35,8 @@
 using namespace std;
         
 atomic<bool> should_exit(false);
+int fps_get=0;
+std::mutex fpsmtx;
 
 MindVision mvcamera;
 ActL515 l515_camera;
@@ -212,6 +214,12 @@ void bi_depth(DataInThreads& data)
 //     }
 // }
 
+void get_fps(){
+    std::lock_guard<std::mutex> lock(fpsmtx);
+    fps_get=mvcamera.fps_count;
+    mvcamera.fps_count=0;
+}
+
 int main(int argc, char* argv[])
 {
     // rclcpp::init(argc,argv);
@@ -231,6 +239,8 @@ int main(int argc, char* argv[])
     // yolov8_l515->make_pipe(true);
 
     {
+        Timer timer(std::chrono::milliseconds(1000), get_fps);
+        timer.start();
         // AutoThread<DataInThreads> update_thread(nullptr, &update_preprocess, bi_update, should_exit);
         // AutoThread<DataInThreads> preprocess_thread(&update_preprocess, nullptr, bi_preprocess, should_exit);
 
@@ -245,6 +255,7 @@ int main(int argc, char* argv[])
     }
 
     //释放资源
+    timer.stop();
     delete yolov8_left;
     delete yolov8_right;
     // delete yolov8_l515;

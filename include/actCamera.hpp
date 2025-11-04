@@ -12,6 +12,7 @@
 #include <thread>
 #include <tuple>
 #include <vector>
+#include <functional>
 
 
 #define CAMERA_NUM  2    // 摄像头数量
@@ -43,8 +44,9 @@ public:
         cout << "相机" << cam_id << "设置成功！" << endl;
         return CameraSetGain(hCamera[cam_id], r, g, b);
     }
-    int fps_count = 0;
+
 	uint64_t                timestamps[CAMERA_NUM];         // 左右相机时间戳
+	int                     fps_count=0;
 
 
 private:
@@ -150,5 +152,57 @@ private:
 	rs2::temporal_filter tem_filter;		//时间过滤器
 	rs2::spatial_filter spat_filter;		//
 };
+
+
+
+// 定时器类
+class Timer {
+private:
+    std::thread thread_;
+    bool is_running_ = false;
+    std::chrono::milliseconds interval_; // 定时间隔（毫秒）
+    std::function<void()> callback_;     // 定时回调函数
+
+    // 线程执行函数
+    void run() {
+        while (is_running_) {
+            // 等待指定间隔
+            std::this_thread::sleep_for(interval_);
+            // 执行回调
+            if (is_running_) { // 防止线程退出时触发
+                callback_();
+            }
+        }
+    }
+
+public:
+    // 构造函数：传入间隔（毫秒）和回调函数
+    Timer(std::chrono::milliseconds interval, std::function<void()> callback)
+        : interval_(interval), callback_(std::move(callback)) {}
+
+    // 启动定时器
+    void start() {
+        if (!is_running_) {
+            is_running_ = true;
+            thread_ = std::thread(&Timer::run, this);
+        }
+    }
+
+    // 停止定时器
+    void stop() {
+        if (is_running_) {
+            is_running_ = false;
+            if (thread_.joinable()) {
+                thread_.join(); // 等待线程结束
+            }
+        }
+    }
+
+    // 析构函数：确保停止定时器
+    ~Timer() {
+        stop();
+    }
+};
+
 
 #endif
