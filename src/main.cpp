@@ -255,7 +255,6 @@ int main(int argc, char* argv[])
     }
 
     //释放资源
-    timer.stop();
     delete yolov8_left;
     delete yolov8_right;
     // delete yolov8_l515;
