@@ -39,7 +39,7 @@ find_package(Eigen3 REQUIRED)
 
 ## 2) CUDA
 find_package(CUDA REQUIRED)
-set(CUDA_INCLUDE_DIRS /usr/local/cuda-11.8/targets/x86_64-linux/lib/;/usr/lib/;/usr/local/cuda/include)
+#set(CUDA_INCLUDE_DIRS /usr/local/cuda-11.8/targets/x86_64-linux/lib/;/usr/lib/;/usr/local/cuda/include)
 
 ## 3) OpenCV
 set(OpenCV_DIR /usr/local/lib/cmake/opencv4)
@@ -71,6 +71,9 @@ find_package(realsense2 REQUIRED)
 link_libraries(
         /home/pswaction/MindvisionSDK/lib/x64/libMVSDK.so
 )
+
+set(CUDA_LIBRARY_DIRS /usr/local/cuda-11.8/targets/x86_64-linux/include/)
+link_directories(${CUDA_LIBRARY_DIRS})
 
 # =========================================
 # 头文件
@@ -109,6 +112,7 @@ add_executable(binocular_camera
         src/frecord.cpp
         src/depth_calculating.cpp
         src/yolov8.cpp
+        src/igevpp_engine.cpp
 )
 
 
