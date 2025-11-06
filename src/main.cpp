@@ -227,7 +227,7 @@ int main(int argc, char* argv[])
     signal(SIGINT, sigint_handler);
     cudaSetDevice(0);
 
-    const std::string modelPathDepth = "/home/pswaction/Action/CameraCode/binocular_camera/modejson/rt_model_simplified_640.engine";
+    const std::string modelPathDepth = "/home/pswaction/Action/CameraCode/binocular_camera/modejson/rt_model_simplified.engine";
     const std::string engine_file_path{"/home/pswaction/Action/CameraCode/binocular_camera/modejson/volleyball-newnew.engine"};
     igevpp = new IGEV(modelPathDepth);
     igevpp->make_pipe(true);
