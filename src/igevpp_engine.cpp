@@ -317,9 +317,9 @@ float IGEV::get_averagedisp(const cv::Mat& disparity,int x,int y){
 
 void IGEV::deal_igev(DataInThreads& data)
 {
-    extern int fps_get;
     try
     {
+        extern int fps_get;
         cv::Mat newdisparity;
         float disp = 0.f;
         int query_x = data.left_resized.cols / 2;

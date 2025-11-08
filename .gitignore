@@ -5,3 +5,5 @@
 /modejson/*.engine
 /info.txt
 /package.xml
+/.idea/
+/CMakeLists.txt

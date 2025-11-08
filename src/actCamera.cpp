@@ -76,9 +76,12 @@ void MindVision::camera_init(){
         CameraGetAeState(hCamera[i], &mode);
         cout << "自动曝光模式: " << mode << endl;
 
+    	//设置自动白平衡
+    	// CameraSetWbMode(hCamera[i],true);
+
         // 设置帧速率
         int speed = 2;
-        CameraSetFrameSpeed(hCamera[i], 1);
+        CameraSetFrameSpeed(hCamera[i], 2);
         CameraGetFrameSpeed(hCamera[i], &speed);
         cout << "帧速率: " << speed << endl;
         
@@ -96,19 +99,14 @@ void MindVision::camera_init(){
         
         // 设置曝光时间
         double extime = 0.0;
-        CameraSetExposureTime(hCamera[i], 15000);
+        CameraSetExposureTime(hCamera[i], 10000);
         CameraGetExposureTime(hCamera[i], &extime);
         cout << "曝光时间: " << extime << " (单位: 微秒)" << endl;
-        
-        // 设置增益
-        int gain = 0;
-        CameraSetAnalogGain(hCamera[i], 64);
-        CameraGetAnalogGain(hCamera[i], &gain);
-        cout << "增益: " << gain << endl;
+
 
         // 设置增益X
         float gainx = 0;
-        CameraSetAnalogGainX(hCamera[i], 2.5);
+        CameraSetAnalogGainX(hCamera[i], 3);
         CameraGetAnalogGainX(hCamera[i], &gainx);
         cout << "增益X: " << gainx << endl;
 
@@ -159,7 +157,7 @@ void MindVision::frame_update(){
             fps_count += 0.5;
             // tk.reset();
 		    // tk.start();
-        	std::cout << "读取" << i << "缓存区成功" << endl;
+        	// std::cout << "读取" << i << "缓存区成功" << endl;
 			CameraImageProcess(hCamera[i], pbyBuffer[i], g_pRgbBuffer[i],&sFrameInfo[i]);
             // tk.stop();
 		    // cout << "------------------------时间:" << tk.getTimeMilli() << endl;
@@ -173,16 +171,16 @@ void MindVision::frame_update(){
             //在成功调用CameraGetImageBuffer后，必须调用CameraReleaseImageBuffer来释放获得的buffer。
 			//否则再次调用CameraGetImageBuffer时，程序将被挂起一直阻塞，直到其他线程中调用CameraReleaseImageBuffer来释放了buffer
         	int releaseFailCode = CameraReleaseImageBuffer(hCamera[i],pbyBuffer[i]);
-		    if (releaseFailCode == CAMERA_STATUS_SUCCESS) {
-			    std::cout << "清空" << i << "缓存区成功" << endl;
-		    }
-        	else {
-        		std::cout << "清空" << i << "缓存区失败" << "，" << "失败代码为" << releaseFailCode << endl;
-        	}
-        	// CameraReleaseImageBuffer(hCamera[i],pbyBuffer[i]);
-		}
-    	else {
-    		std::cout << "读取" << i << "缓存区失败" << "，" << "失败代码为" << getFailCode << endl;
+		//     if (releaseFailCode == CAMERA_STATUS_SUCCESS) {
+		// 	    std::cout << "清空" << i << "缓存区成功" << endl;
+		//     }
+  //       	else {
+  //       		std::cout << "清空" << i << "缓存区失败" << "，" << "失败代码为" << releaseFailCode << endl;
+  //       	}
+  //       	// CameraReleaseImageBuffer(hCamera[i],pbyBuffer[i]);
+		// }
+  //   	else {
+  //   		std::cout << "读取" << i << "缓存区失败" << "，" << "失败代码为" << getFailCode << endl;
     	}
     }
 }
