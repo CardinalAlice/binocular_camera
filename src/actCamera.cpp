@@ -72,7 +72,7 @@ void MindVision::camera_init(){
         
         // 设置自动曝光模式
         int mode = false;
-        CameraSetAeState(hCamera[i], true);
+        CameraSetAeState(hCamera[i], false);
         CameraGetAeState(hCamera[i], &mode);
         cout << "自动曝光模式: " << mode << endl;
 
@@ -89,14 +89,14 @@ void MindVision::camera_init(){
         cout << "帧率: " << rate << endl;
         
         // 设置自动曝光目标值
-        int ae_target = 40;
-        CameraSetAeTarget(hCamera[i], 180);
-        CameraGetAeTarget(hCamera[i], &ae_target);
-        cout << "自动曝光目标值: " << ae_target << endl;
+        // int ae_target = 40;
+        // CameraSetAeTarget(hCamera[i], 180);
+        // CameraGetAeTarget(hCamera[i], &ae_target);
+        // cout << "自动曝光目标值: " << ae_target << endl;
         
         // 设置曝光时间
         double extime = 0.0;
-        CameraSetExposureTime(hCamera[i], 10000);
+        CameraSetExposureTime(hCamera[i], 15000);
         CameraGetExposureTime(hCamera[i], &extime);
         cout << "曝光时间: " << extime << " (单位: 微秒)" << endl;
         
@@ -150,16 +150,18 @@ void MindVision::camera_init(){
  * @details 
 */
 void MindVision::frame_update(){
-    TickMeter tk;
+    // TickMeter tk;
     for(int i = 0; i < CAMERA_NUM; i++){
-        if(CameraGetImageBuffer(hCamera[i],&sFrameInfo[i],&pbyBuffer[i],1000) == CAMERA_STATUS_SUCCESS){
+    	int getFailCode = CameraGetImageBuffer(hCamera[i],&sFrameInfo[i],&pbyBuffer[i],1000);
+        if(getFailCode == CAMERA_STATUS_SUCCESS){
 		    // 将获得的相机原始输出图像数据进行处理，叠加饱和度、颜色增益和校正、降噪等处理效果
-            get_time(i);
-            fps_count+=0.5;
-            tk.reset();
-		    tk.start();
+            // get_time(i);
+            fps_count += 0.5;
+            // tk.reset();
+		    // tk.start();
+        	std::cout << "读取" << i << "缓存区成功" << endl;
 			CameraImageProcess(hCamera[i], pbyBuffer[i], g_pRgbBuffer[i],&sFrameInfo[i]);
-            tk.stop();
+            // tk.stop();
 		    // cout << "------------------------时间:" << tk.getTimeMilli() << endl;
 		    // 将图像转换成Mat格式
 		    rgb_frame[i] = Mat(
@@ -170,9 +172,18 @@ void MindVision::frame_update(){
 
             //在成功调用CameraGetImageBuffer后，必须调用CameraReleaseImageBuffer来释放获得的buffer。
 			//否则再次调用CameraGetImageBuffer时，程序将被挂起一直阻塞，直到其他线程中调用CameraReleaseImageBuffer来释放了buffer
-			CameraReleaseImageBuffer(hCamera[i],pbyBuffer[i]);
-
+        	int releaseFailCode = CameraReleaseImageBuffer(hCamera[i],pbyBuffer[i]);
+		    if (releaseFailCode == CAMERA_STATUS_SUCCESS) {
+			    std::cout << "清空" << i << "缓存区成功" << endl;
+		    }
+        	else {
+        		std::cout << "清空" << i << "缓存区失败" << "，" << "失败代码为" << releaseFailCode << endl;
+        	}
+        	// CameraReleaseImageBuffer(hCamera[i],pbyBuffer[i]);
 		}
+    	else {
+    		std::cout << "读取" << i << "缓存区失败" << "，" << "失败代码为" << getFailCode << endl;
+    	}
     }
 }
 

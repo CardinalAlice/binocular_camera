@@ -227,27 +227,27 @@ int main(int argc, char* argv[])
     signal(SIGINT, sigint_handler);
     cudaSetDevice(0);
 
-    const std::string modelPathDepth = "/home/pswaction/Action/CameraCode/binocular_camera/modejson/rt_model_simplified.engine";
-    const std::string engine_file_path{"/home/pswaction/Action/CameraCode/binocular_camera/modejson/volleyball-newnew.engine"};
-    igevpp = new IGEV(modelPathDepth);
-    igevpp->make_pipe(true);
-    yolov8_left = new YOLOv8(engine_file_path);
-    yolov8_left->make_pipe(true);
-    yolov8_right = new YOLOv8(engine_file_path);
-    yolov8_right->make_pipe(true);
+    // const std::string modelPathDepth = "/home/pswaction/Action/CameraCode/binocular_camera/modejson/rt_model_simplified.engine";
+    // const std::string engine_file_path{"/home/pswaction/Action/CameraCode/binocular_camera/modejson/volleyball-newnew.engine"};
+    // igevpp = new IGEV(modelPathDepth);
+    // igevpp->make_pipe(true);
+    // yolov8_left = new YOLOv8(engine_file_path);
+    // yolov8_left->make_pipe(true);
+    // yolov8_right = new YOLOv8(engine_file_path);
+    // yolov8_right->make_pipe(true);
     // yolov8_l515 = new YOLOv8(engine_file_path);
     // yolov8_l515->make_pipe(true);
 
     {
         Timer timer(std::chrono::milliseconds(1000), get_fps);
         timer.start();
-        // AutoThread<DataInThreads> update_thread(nullptr, &update_preprocess, bi_update, should_exit);
-        // AutoThread<DataInThreads> preprocess_thread(&update_preprocess, nullptr, bi_preprocess, should_exit);
-
         AutoThread<DataInThreads> update_thread(nullptr, &update_preprocess, bi_update, should_exit);
-        AutoThread<DataInThreads> preprocess_thread(&update_preprocess, &preprocess_recognize, bi_preprocess, should_exit);
-        AutoThread<DataInThreads> recognize_thread(&preprocess_recognize, &recognize_depth, bi_recognize, should_exit);
-        AutoThread<DataInThreads> depth_thread(&recognize_depth, nullptr, bi_depth, should_exit);
+        AutoThread<DataInThreads> preprocess_thread(&update_preprocess, nullptr, bi_preprocess, should_exit);
+
+        // AutoThread<DataInThreads> update_thread(nullptr, &update_preprocess, bi_update, should_exit);
+        // AutoThread<DataInThreads> preprocess_thread(&update_preprocess, &preprocess_recognize, bi_preprocess, should_exit);
+        // AutoThread<DataInThreads> recognize_thread(&preprocess_recognize, &recognize_depth, bi_recognize, should_exit);
+        // AutoThread<DataInThreads> depth_thread(&recognize_depth, nullptr, bi_depth, should_exit);
         while(!should_exit.load())
         {
             std::this_thread::sleep_for(std::chrono::milliseconds(1));
@@ -255,10 +255,10 @@ int main(int argc, char* argv[])
     }
 
     //释放资源
-    delete yolov8_left;
-    delete yolov8_right;
+    // delete yolov8_left;
+    // delete yolov8_right;
     // delete yolov8_l515;
-    delete igevpp;
+    // delete igevpp;
     cv::destroyAllWindows();
 
     //关闭ROS2
