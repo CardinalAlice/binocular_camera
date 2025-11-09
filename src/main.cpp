@@ -103,11 +103,11 @@ void bi_recognize(DataInThreads& data)
     yolov8_left->deal_stereo_roi(data, LEFT);
     yolov8_right->deal_stereo_roi(data, RIGHT);
     get_time(data);
-    // cv::namedWindow("left_yolo", cv::WINDOW_NORMAL);
-    // cv::namedWindow("right_yolo", cv::WINDOW_NORMAL);
-    // cv::imshow("left_yolo", yolov8_left->res);
-    // cv::imshow("right_yolo", yolov8_right->res);
-    // cv::waitKey(1);
+    cv::namedWindow("left_yolo", cv::WINDOW_NORMAL);
+    cv::namedWindow("right_yolo", cv::WINDOW_NORMAL);
+    cv::imshow("left_yolo", yolov8_left->res);
+    cv::imshow("right_yolo", yolov8_right->res);
+    cv::waitKey(1);
 }
 
 void bi_depth(DataInThreads& data)
@@ -138,14 +138,14 @@ int main(int argc, char* argv[])
     signal(SIGINT, sigint_handler);
     cudaSetDevice(0);
 
-    // const std::string modelPathDepth = "/home/pswaction/Action/CameraCode/binocular_camera/modejson/rt_model_simplified.engine";
-    // const std::string engine_file_path{"/home/pswaction/Action/CameraCode/binocular_camera/modejson/volleyball-newnew.engine"};
+    const std::string modelPathDepth = "/home/pswaction/Action/CameraCode/binocular_camera/modejson/rt_model_simplified.engine";
+    const std::string engine_file_path{"/home/pswaction/Action/CameraCode/binocular_camera/modejson/real_ball.engine"};
     // igevpp = new IGEV(modelPathDepth);
     // igevpp->make_pipe(true);
-    // yolov8_left = new YOLOv8(engine_file_path);
-    // yolov8_left->make_pipe(true);
-    // yolov8_right = new YOLOv8(engine_file_path);
-    // yolov8_right->make_pipe(true);
+    yolov8_left = new YOLOv8(engine_file_path);
+    yolov8_left->make_pipe(true);
+    yolov8_right = new YOLOv8(engine_file_path);
+    yolov8_right->make_pipe(true);
     // yolov8_l515 = new YOLOv8(engine_file_path);
     // yolov8_l515->make_pipe(true);
 
@@ -153,7 +153,9 @@ int main(int argc, char* argv[])
         // Timer timer(std::chrono::milliseconds(1000), get_fps);
         // timer.start();
         AutoThread<DataInThreads> update_thread(nullptr, &update_preprocess, bi_update, should_exit);
-        AutoThread<DataInThreads> preprocess_thread(&update_preprocess, nullptr, bi_preprocess, should_exit);
+        AutoThread<DataInThreads> preprocess_thread(&update_preprocess, &preprocess_recognize, bi_preprocess, should_exit);
+        AutoThread<DataInThreads> recognize_thread(&preprocess_recognize, nullptr, bi_recognize, should_exit);
+
 
         // AutoThread<DataInThreads> update_thread(nullptr, &update_preprocess, bi_update, should_exit);
         // AutoThread<DataInThreads> preprocess_thread(&update_preprocess, &preprocess_recognize, bi_preprocess, should_exit);

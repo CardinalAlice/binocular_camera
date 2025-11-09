@@ -7,3 +7,7 @@
 /package.xml
 /.idea/
 /CMakeLists.txt
+/modeTest/IGEV++/build/
+/modeTest/IGEV++/.idea/
+/modeTest/IGEV++/cmake-build-debug/
+/modeTest/IGEV++/pic/
