@@ -282,8 +282,7 @@ cv::Mat IGEV::parse_output(){
     return output;
 }
 
-void IGEV::get_disparity(const cv::Mat& left_image,const cv::Mat& right_image,const cv::Mat& disparity,int centerx,int centery,float& avg_disparity) {
-    this->disparity.release();
+void IGEV::get_disparity(const cv::Mat& left_image,const cv::Mat& right_image, int centerx,int centery,float& avg_disparity) {
     this->copy_from_Mat(left_image,right_image,target_size);
     this->infer();
     cv::Mat disp = this->parse_output();
@@ -339,7 +338,7 @@ void IGEV::deal_igev(DataInThreads& data)
         }
         else
         {
-            this->get_disparity(data.left_resized,data.right_resized,newdisparity,query_x,query_y,disp);
+            this->get_disparity(data.left_resized,data.right_resized,query_x,query_y,disp);
         }
         float real_disp = disp * data.scale_l;
         std::cout << "原始视差(ROI-256尺度)@YOLO: (" << query_x << "," << query_y << ") -> " << disp << " 像素" << std::endl;
@@ -351,17 +350,17 @@ void IGEV::deal_igev(DataInThreads& data)
             float u = static_cast<float>(data.top_left.x) + static_cast<float>(query_x) * data.scale_l;
             float v = static_cast<float>(data.top_left.y) + static_cast<float>(query_y) * data.scale_l;
                         
-            float depth = static_cast<float>(f_avg * norm_T / real_disp);
-            float x = (u - static_cast<float>(left_cx)) * depth / static_cast<float>(f_left_x);
-            float y = (v - static_cast<float>(left_cy)) * depth / static_cast<float>(f_left_y);
-            std::cout << "左相机坐标系下坐标: (" << x << ", " << y << ", " << depth << ")" << std::endl;
+            data.z = static_cast<float>(f_avg * norm_T / real_disp);
+            data.x = (u - static_cast<float>(left_cx)) * data.z / static_cast<float>(f_left_x);
+            data.y = (v - static_cast<float>(left_cy)) * data.z / static_cast<float>(f_left_y);
+            std::cout << "左相机坐标系下坐标: (" << data.x << ", " << data.y << ", " << data.z << ")" << std::endl;
             recorder1.PushToRecord(disp,"disp_raw_256");
             recorder1.PushToRecord(data.scale_l,"scale_left");
             recorder1.PushToRecord(data.scale_r,"scale_right");
             recorder1.PushToRecord(real_disp,"real_disp_px");
-            recorder1.PushToRecord(x,"x");
-            recorder1.PushToRecord(y,"y");
-            recorder1.PushToRecord(depth,"z");
+            recorder1.PushToRecord(data.x,"x");
+            recorder1.PushToRecord(data.y,"y");
+            recorder1.PushToRecord(data.z,"z");
             recorder1.PushToRecord(fps_get,"fps");
             recorder1.PrintToFile();
         }

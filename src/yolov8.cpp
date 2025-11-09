@@ -344,7 +344,7 @@ void YOLOv8::detect_ball(const cv::Mat& image,std::vector<Object>& detected_ball
    this->infer();
    this->postprocess_ball();
    detected_balls = this->ball;
-   //this->draw_ball(image, this->ball);
+   this->draw_ball(image, this->ball);
 }
 
 void YOLOv8::postprocess_ball(float score_thres, float iou_thres, int topk, int num_labels)

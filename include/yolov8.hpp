@@ -31,6 +31,7 @@ public:
     void detect_ball(const cv::Mat& image,std::vector<Object>& detected_balls);
     void deal_stereo_roi(DataInThreads& data, bool is_right);
     void make_pipe(bool warmup = true);
+    cv::Mat  res;
 
 private:
     void infer();
@@ -57,7 +58,6 @@ private:
     std::vector<void*>   host_ptrs;
     std::vector<void*>   device_ptrs;
 
-    cv::Mat  res;
     cv::Size size        = cv::Size{640, 640};
     int      num_labels  = 1;
     int      topk        = 100;

@@ -31,7 +31,7 @@ private:
     void letterbox(const cv::Mat& left_image, cv::Mat& left_out, const cv::Mat& right_image, cv::Mat& right_out);
     void infer();
     cv::Mat parse_output();
-    void get_disparity(const cv::Mat& left_image,const cv::Mat& right_image, const cv::Mat& disparity, int centerx, int centery, float& avg_disparity);
+    void get_disparity(const cv::Mat& left_image,const cv::Mat& right_image, int centerx, int centery, float& avg_disparity);
     float get_averagedisp(const cv::Mat& disparity,int x,int y);
 
     // 工具函数
@@ -57,7 +57,6 @@ private:
     std::vector<Binding> output_bindings;
     std::vector<void*> host_ptrs;
     std::vector<void*> device_ptrs;
-    cv::Mat disparity;
     PreParam left_pparam;
     PreParam right_pparam;
     cv::Size target_size = cv::Size{256, 256};

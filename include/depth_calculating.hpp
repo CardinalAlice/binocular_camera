@@ -65,7 +65,7 @@ private:
     -0.00551161579859934, 0.99988304107755, -0.0142662628883148,
     0.00385586248138068, 0.0142876237170485, 0.999890492070529);
 
-    const double ball_diameter = 230; // 球的直径，单位mm
+    const double ball_diameter = 210; // 球的直径，单位mm
     const int imageWidth = 1920; // 原始图像的宽
     const int imageHeight = 1200; // 原始图像的高
     const int blockSize = 9, mindisparity = 0, ndisparities = 64, img_channels = 3; // SGBM中的参数

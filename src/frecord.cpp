@@ -139,8 +139,8 @@ DataInThreads::DataInThreads(DataInThreads&& other) noexcept
       top_left(std::move(other.top_left)),
       top_right(std::move(other.top_right)),
       timestamps(std::move(other.timestamps)),
-      // left_ball_objects(std::move(other.left_ball_objects)),
-      // right_ball_objects(std::move(other.right_ball_objects)),
+      left_ball_objects(std::move(other.left_ball_objects)),
+      right_ball_objects(std::move(other.right_ball_objects)),
       left_cropped_frame(std::move(other.left_cropped_frame)),
       right_cropped_frame(std::move(other.right_cropped_frame)),
       left_obj_x(other.left_obj_x),
@@ -178,8 +178,8 @@ DataInThreads& DataInThreads::operator=(DataInThreads&& other) noexcept
         top_left = std::move(other.top_left);
         top_right = std::move(other.top_right);
         timestamps = std::move(other.timestamps);
-        // left_ball_objects = std::move(other.left_ball_objects);
-        // right_ball_objects = std::move(other.right_ball_objects);
+        left_ball_objects = std::move(other.left_ball_objects);
+        right_ball_objects = std::move(other.right_ball_objects);
         left_cropped_frame = std::move(other.left_cropped_frame);
         right_cropped_frame = std::move(other.right_cropped_frame);
         
@@ -218,8 +218,8 @@ DataInThreads::DataInThreads(const DataInThreads& other)
       top_left(other.top_left),
       top_right(other.top_right),
       timestamps(other.timestamps),
-      // left_ball_objects(other.left_ball_objects),
-      // right_ball_objects(other.right_ball_objects),
+      left_ball_objects(other.left_ball_objects),
+      right_ball_objects(other.right_ball_objects),
       left_cropped_frame(other.left_cropped_frame.clone()),
       right_cropped_frame(other.right_cropped_frame.clone()),
       left_obj_x(other.left_obj_x),
@@ -247,8 +247,8 @@ DataInThreads& DataInThreads::operator=(const DataInThreads& other)
         top_left = other.top_left;
         top_right = other.top_right;
         timestamps = other.timestamps;
-        // left_ball_objects = other.left_ball_objects;
-        // right_ball_objects = other.right_ball_objects;
+        left_ball_objects = other.left_ball_objects;
+        right_ball_objects = other.right_ball_objects;
         left_cropped_frame = other.left_cropped_frame.clone();
         right_cropped_frame = other.right_cropped_frame.clone();
         
