@@ -33,6 +33,13 @@ void MindVision::camera_init(){
     
     // 枚举设备，并建立设备列表
     iStatus = CameraEnumerateDevice(tCameraEnumList, &iCameraCounts);
+	std::cout << tCameraEnumList[0].acSn << std::endl;
+	std::cout << tCameraEnumList[1].acSn << std::endl;
+	if (std::string(tCameraEnumList[0].acSn) != "044152120169") {
+		tCameraEnumList[2] = tCameraEnumList[0];
+		tCameraEnumList[0] = tCameraEnumList[1];
+		tCameraEnumList[1] = tCameraEnumList[2];
+	}
     cout << "摄像头连接数量: " << iCameraCounts << endl;
     
     // 没有连接设备

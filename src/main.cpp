@@ -239,8 +239,8 @@ int main(int argc, char* argv[])
     // yolov8_l515->make_pipe(true);
 
     {
-        Timer timer(std::chrono::milliseconds(1000), get_fps);
-        timer.start();
+        // Timer timer(std::chrono::milliseconds(1000), get_fps);
+        // timer.start();
         AutoThread<DataInThreads> update_thread(nullptr, &update_preprocess, bi_update, should_exit);
         AutoThread<DataInThreads> preprocess_thread(&update_preprocess, nullptr, bi_preprocess, should_exit);
 
