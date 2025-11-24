@@ -16,6 +16,7 @@ using namespace std;
 
 IGEV::IGEV(const std::string& engine_file_path) : recorder1("ball")
 {
+    //11月24：TODO：需要计算准确深度时改下面的内外参矩阵
     // 定义参数
     T = (cv::Mat_<double>(1, 3) << -3.01815824e+02, 2.72103676e-01, -2.42816146e+00);
     norm_T = cv::norm(T, cv::NORM_L2);

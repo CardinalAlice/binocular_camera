@@ -508,21 +508,21 @@ void YOLOv8::deal_stereo_roi(DataInThreads& data, bool is_right)
         data.crop_r = 0;
         data.scale_r = 1.0f;
         
-        this->detect_ball(data.right_src, data.right_ball_objects);
+        this->detect_ball(data.right_corr, data.right_ball_objects);
         
         if(!data.right_ball_objects.empty() && !data.right_ball_objects[0].rect.empty())
         {
             cv::Rect2f rrf = data.right_ball_objects[0].rect;
-            cv::Rect2f imgR(0.f, 0.f, (float)data.right_src.cols, (float)data.right_src.rows);
+            cv::Rect2f imgR(0.f, 0.f, (float)data.right_corr.cols, (float)data.right_corr.rows);
             rrf = rrf & imgR;
             
             if (rrf.width > 1.f && rrf.height > 1.f)
             {
                 cv::Rect right_rect(cvRound(rrf.x), cvRound(rrf.y), cvRound(rrf.width), cvRound(rrf.height));
-                right_rect &= cv::Rect(0, 0, data.right_src.cols, data.right_src.rows);
+                right_rect &= cv::Rect(0, 0, data.right_corr.cols, data.right_corr.rows);
                 
-                data.right_resized = crop_and_resize_roi(data.right_src, right_rect, data.top_right, 512, data.crop_r, data.scale_r);
-                data.right_cropped_frame = data.right_src(right_rect);
+                data.right_resized = crop_and_resize_roi(data.right_corr, right_rect, data.top_right, 512, data.crop_r, data.scale_r);
+                data.right_cropped_frame = data.right_corr(right_rect);
                 
                 data.right_obj_x = right_rect.x + right_rect.width / 2;
                 data.right_obj_y = right_rect.y + right_rect.height / 2;
@@ -538,21 +538,21 @@ void YOLOv8::deal_stereo_roi(DataInThreads& data, bool is_right)
         data.crop_l = 0;
         data.scale_l = 1.0f;
         
-        this->detect_ball(data.left_src, data.left_ball_objects);
+        this->detect_ball(data.left_corr, data.left_ball_objects);
         
         if(!data.left_ball_objects.empty() && !data.left_ball_objects[0].rect.empty())
         {
             cv::Rect2f rlf = data.left_ball_objects[0].rect;
-            cv::Rect2f imgL(0.f, 0.f, (float)data.left_src.cols, (float)data.left_src.rows);
+            cv::Rect2f imgL(0.f, 0.f, (float)data.left_corr.cols, (float)data.left_corr.rows);
             rlf = rlf & imgL;
             
             if(rlf.width > 1.f && rlf.height > 1.f)
             {
                 cv::Rect left_rect(cvRound(rlf.x), cvRound(rlf.y), cvRound(rlf.width), cvRound(rlf.height));
-                left_rect &= cv::Rect(0, 0, data.left_src.cols, data.left_src.rows);
+                left_rect &= cv::Rect(0, 0, data.left_corr.cols, data.left_corr.rows);
                 
-                data.left_resized = crop_and_resize_roi(data.left_src, left_rect, data.top_left, 512, data.crop_l, data.scale_l);
-                data.left_cropped_frame = data.left_src(left_rect);
+                data.left_resized = crop_and_resize_roi(data.left_corr, left_rect, data.top_left, 512, data.crop_l, data.scale_l);
+                data.left_cropped_frame = data.left_corr(left_rect);
                 
                 data.left_obj_x = left_rect.x + left_rect.width / 2;
                 data.left_obj_y = left_rect.y + left_rect.height / 2;

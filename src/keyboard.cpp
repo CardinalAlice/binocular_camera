@@ -76,7 +76,7 @@ void KeyboardHandler::process_images() {
     }
 
     gettimeofday(&time_, nullptr);
-    standard_time = std::localtime(&time_.tv_sec);
+    standard_time_ = std::localtime(&time_.tv_sec);
 
     for (const auto& window_name : window_names_)
     {
@@ -98,9 +98,9 @@ void KeyboardHandler::process_images() {
         {
             mkdir(dir_name.c_str(), 0777);
         }
-        std::string filename = dir_name + "/" + std::to_string(standard_time->tm_year + 1900) + "-" + std::to_string(standard_time->tm_mon + 1) + "-"
-                            + std::to_string(standard_time->tm_mday) + "-" + std::to_string(standard_time->tm_hour) + "-" + std::to_string(standard_time->tm_min) + "-"
-                            + std::to_string(standard_time->tm_sec) + + "-" + std::to_string(time_.tv_usec) + ".jpg";
+        std::string filename = dir_name + "/" + std::to_string(standard_time_->tm_year + 1900) + "-" + std::to_string(standard_time_->tm_mon + 1) + "-"
+                            + std::to_string(standard_time_->tm_mday) + "-" + std::to_string(standard_time_->tm_hour) + "-" + std::to_string(standard_time_->tm_min) + "-"
+                            + std::to_string(standard_time_->tm_sec) + + "-" + std::to_string(time_.tv_usec) + ".png";
         if(auto_capture_ || is_bino_capture_auto_)
         {
             if (window_name == "left") {

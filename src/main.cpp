@@ -139,7 +139,7 @@ int main(int argc, char* argv[])
     cudaSetDevice(0);
 
     const std::string modelPathDepth = "/home/pswaction/Action/CameraCode/binocular_camera/modejson/rt_model_simplified.engine";
-    const std::string engine_file_path{"/home/pswaction/Action/CameraCode/binocular_camera/modejson/real_ball.engine"};
+    const std::string engine_file_path{"/home/jiange/桌面/Action/明真哥的实验品/binocular_camera/binocular_camera/modejson/real_ball.engine"};
     // igevpp = new IGEV(modelPathDepth);
     // igevpp->make_pipe(true);
     yolov8_left = new YOLOv8(engine_file_path);
@@ -168,8 +168,8 @@ int main(int argc, char* argv[])
     }
 
     //释放资源
-    // delete yolov8_left;
-    // delete yolov8_right;
+    delete yolov8_left;
+    delete yolov8_right;
     // delete yolov8_l515;
     // delete igevpp;
     cv::destroyAllWindows();

@@ -51,7 +51,7 @@ private:
     const std::string CAPTURE_DIR = "/home/pswaction/Action/CameraCode/binocular_camera/data";
     std::atomic<int> image_counter_{0};
     struct timeval time_;
-    struct tm* standard_time;
+    struct tm* standard_time_;
 };
 
 #endif
