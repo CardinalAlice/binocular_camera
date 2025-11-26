@@ -11,7 +11,7 @@ TensorRT 10.10.0.31.
 #include "NvInferPlugin.h"
 using namespace std;
 
-YOLOv8::YOLOv8(const std::string& engine_file_path)
+YOLOv8::YOLOv8(const std::string& engine_file_path) :recorder2("yolo_ball")
 {
     // 1) 读取模型文件到内存
     std::ifstream file(engine_file_path, std::ios::binary); //读取engine
@@ -447,6 +447,9 @@ void YOLOv8::dispart_calculate(DataInThreads& data, bool is_right) {
         data.y =(data.left_obj_y - left_cy) * data.z / f_left_y;
 
         std::cout << "坐标(x)为：" << data.x << "坐标(y)为：" << data.y << "深度(z)为：" << data.z << std::endl;
+        recorder2.PushToRecord(data.x,"x");
+        recorder2.PushToRecord(data.y,"y");
+        recorder2.PushToRecord(data.z,"z");
 
     }
 }
