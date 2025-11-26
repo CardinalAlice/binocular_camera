@@ -39,7 +39,7 @@ int fps_get=0;
 std::mutex fpsmtx;
 
 MindVision mvcamera;
-ActL515 l515_camera;
+// ActL515 l515_camera;
 DepthCal depth_cal;
 YOLOv8 *yolov8_left;
 YOLOv8 *yolov8_right;
@@ -95,13 +95,19 @@ void bi_preprocess(DataInThreads& data)
     depth_cal.stereo_correction(data.left_src,data.right_src);
     data.left_corr = depth_cal.get_rectifyImageL();
     data.right_corr = depth_cal.get_rectifyImageR();
+    if (!data.left_corr.empty() && !data.right_corr.empty()) {
+        keyboard.add_image(data.left_corr, "left_corr");
+        keyboard.add_image(data.right_corr, "right_corr");
+    }
     get_time(data);
 }
 
 void bi_recognize(DataInThreads& data)
 {
-    yolov8_left->deal_stereo_roi(data, LEFT);
-    yolov8_right->deal_stereo_roi(data, RIGHT);
+    yolov8_left->dispart_calculate(data, LEFT);
+    yolov8_right->dispart_calculate(data, RIGHT);
+    // yolov8_left->deal_stereo_roi(data, LEFT);
+    // yolov8_right->deal_stereo_roi(data, RIGHT);
     get_time(data);
     cv::namedWindow("left_yolo", cv::WINDOW_NORMAL);
     cv::namedWindow("right_yolo", cv::WINDOW_NORMAL);
@@ -139,7 +145,7 @@ int main(int argc, char* argv[])
     cudaSetDevice(0);
 
     const std::string modelPathDepth = "/home/pswaction/Action/CameraCode/binocular_camera/modejson/rt_model_simplified.engine";
-    const std::string engine_file_path{"/home/jiange/桌面/Action/明真哥的实验品/binocular_camera/binocular_camera/modejson/real_ball.engine"};
+    const std::string engine_file_path{"/home/pswaction/Action/CameraCode/binocular_camera/modejson/real_ball.engine"};
     // igevpp = new IGEV(modelPathDepth);
     // igevpp->make_pipe(true);
     yolov8_left = new YOLOv8(engine_file_path);

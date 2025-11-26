@@ -383,6 +383,96 @@ void YOLOv8::draw_ball(const cv::Mat& image, std::vector<Object>& ball)
    }
 }
 
+void YOLOv8::dispart_calculate(DataInThreads& data, bool is_right) {
+
+    if (is_right) {
+        data.right_ball_objects.clear();
+        data.right_cropped_frame = cv::Mat();
+        data.right_obj_x = 0;
+        data.right_obj_y = 0;
+        data.crop_r = 0;
+        data.scale_r = 1.0f;
+        data.renew_right = false;
+
+        this->detect_ball(data.right_corr, data.right_ball_objects);
+
+        if(!data.right_ball_objects.empty() && !data.right_ball_objects[0].rect.empty())
+        {
+            data.renew_right = true;
+            cv::Rect2f rrf = data.right_ball_objects[0].rect;
+            cv::Rect2f imgR(0.f, 0.f, (float)data.right_corr.cols, (float)data.right_corr.rows);
+            rrf = rrf & imgR;
+
+            if (rrf.width > 1.f && rrf.height > 1.f)
+            {
+                cv::Rect right_rect(cvRound(rrf.x), cvRound(rrf.y), cvRound(rrf.width), cvRound(rrf.height));
+                right_rect &= cv::Rect(0, 0, data.right_corr.cols, data.right_corr.rows);
+
+                data.right_resized = crop_and_resize_roi(data.right_corr, right_rect, data.top_right, 512, data.crop_r, data.scale_r);
+                data.right_cropped_frame = data.right_corr(right_rect);
+
+                data.right_obj_x = right_rect.x + right_rect.width / 2;
+                data.right_obj_y = right_rect.y + right_rect.height / 2;
+            }
+        }
+        else {
+            // std::cout << "右图识别为空" << std::endl;
+            return;
+        }
+    }
+    else {
+        data.left_ball_objects.clear();
+        data.left_cropped_frame = cv::Mat();
+        data.left_obj_x = 0;
+        data.left_obj_y = 0;
+        data.crop_l = 0;
+        data.scale_l = 1.0f;
+        data.renew_left = false;
+
+        this->detect_ball(data.left_corr, data.left_ball_objects);
+
+        if(!data.left_ball_objects.empty() && !data.left_ball_objects[0].rect.empty())
+        {
+            data.renew_left = true;
+            cv::Rect2f rlf = data.left_ball_objects[0].rect;
+            cv::Rect2f imgL(0.f, 0.f, (float)data.left_corr.cols, (float)data.left_corr.rows);
+            rlf = rlf & imgL;
+
+            if(rlf.width > 1.f && rlf.height > 1.f)
+            {
+                cv::Rect left_rect(cvRound(rlf.x), cvRound(rlf.y), cvRound(rlf.width), cvRound(rlf.height));
+                left_rect &= cv::Rect(0, 0, data.left_corr.cols, data.left_corr.rows);
+
+                data.left_resized = crop_and_resize_roi(data.left_corr, left_rect, data.top_left, 512, data.crop_l, data.scale_l);
+                data.left_cropped_frame = data.left_corr(left_rect);
+
+                data.left_obj_x = left_rect.x + left_rect.width / 2;
+                data.left_obj_y = left_rect.y + left_rect.height / 2;
+            }
+        }
+        else {
+            // std::cout << "左图识别为空" << std::endl;
+            return;
+        }
+    }
+    if (data.renew_left && data.renew_right) {
+        data.renew_left = false;
+        data.renew_right = false;
+        int disp = abs (data.left_obj_x - data.right_obj_x);
+
+        double norm_T = 941.6239;
+        double f_left_x = 1266.95;
+        double f_right_x = 1272.50;
+
+        double f_avg = (f_left_x + f_right_x)/2;
+
+        data.z = static_cast<float>(f_avg * norm_T / disp);
+
+        std::cout << "深度为：" << data.z << std::endl;
+
+    }
+}
+
 cv::Mat YOLOv8::crop_and_resize_roi(const cv::Mat& image,
                             const cv::Rect& target_box,
                             cv::Point& top_left,

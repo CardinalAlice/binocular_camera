@@ -115,12 +115,12 @@ void KeyboardHandler::process_images() {
         if(manual_capture_ || is_bino_capture_manual_)
         {
             manual_capture_ = false;
-            if (window_name == "left") {
-                std::cout << "Left:" << cv::imwrite(filename, img) << "  ";
+            if (window_name == "left_corr") {
+                std::cout << "Left_corr:" << cv::imwrite(filename, img) << "  ";
                 is_bino_capture_manual_ = true;
             }
-            if (window_name == "right" && is_bino_capture_manual_) {
-                std::cout << "Right:" << cv::imwrite(filename, img) << std::endl;
+            if (window_name == "right_corr" && is_bino_capture_manual_) {
+                std::cout << "Right_corr:" << cv::imwrite(filename, img) << std::endl;
                 is_bino_capture_manual_ = false;
             }
             // std::cout << cv::imwrite(filename, img) << std::endl;

@@ -280,7 +280,7 @@ cv::Mat IGEV::parse_output(){
     cv::resize(disp_normalized, disp_normalized, target_size);
     cv::applyColorMap(disp_normalized, disp_normalized, cv::COLORMAP_JET);  // 使用 Jet 伪彩色映射
     cv::imshow("Disparity Map", disp_normalized);
-    cv::imwrite("/home/pswaction/Action/CameraCode/binocular_camera/modeTest/IGEV++/pic/disparity_map.jpg", disp_normalized);
+    cv::imwrite("/home/pswaction/Action/CameraCode/binocular_camera/modeTest/IGEV++/pic/disparity_map_test1.jpg", disp_normalized);
     cv::waitKey(1);
     return output;
 }

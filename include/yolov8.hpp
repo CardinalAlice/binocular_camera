@@ -30,6 +30,7 @@ public:
 
     void detect_ball(const cv::Mat& image,std::vector<Object>& detected_balls);
     void deal_stereo_roi(DataInThreads& data, bool is_right);
+    void dispart_calculate(DataInThreads &data, bool is_right);
     void make_pipe(bool warmup = true);
     cv::Mat  res;
 
@@ -40,7 +41,7 @@ private:
     void preprocess(vector<cv::Rect>& bboxes, vector<float>& scores, vector<int>& labels, vector<int>& indices, float score_thres, float iou_thres, int topk, int num_labels); //预处理
     void postprocess_ball(float score_thres = 0.70f, float iou_thres = 0.65f, int topk = 100, int num_labels = 1); //识别处理
     void draw_ball(const cv::Mat& image, std::vector<Object>& ball); //画框
-    
+
     // 工具函数
     int type_to_size(nvinfer1::DataType dt);
     int get_size_by_dims(const nvinfer1::Dims& dims);

@@ -131,10 +131,10 @@ IGEV *igevpp;
     // }
 // }
 
-const std::string leftPicPath = "/home/pswaction/Action/CameraCode/binocular_camera/modeTest/IGEV++/pic/left.jpg";
-const std::string rightPicPath = "/home/pswaction/Action/CameraCode/binocular_camera/modeTest/IGEV++/pic/right.jpg";
+const std::string leftPicPath = "/home/pswaction/Action/CameraCode/binocular_camera/data/left_corr/2025-11-24-16-29-34-669597.png";
+const std::string rightPicPath = "/home/pswaction/Action/CameraCode/binocular_camera/data/right_corr/2025-11-24-16-29-34-669597.png";
 // std::string disparityMapPath = "/home/pswaction/Action/CameraCode/binocular_camera/modeTest/IGEV++/pic/disparity_map.jpg";
-const std::string modelPathDepth = "/home/pswaction/Action/CameraCode/binocular_camera/modejson/rt_model_simplified_1440_1920.engine";
+const std::string modelPathDepth = "/home/pswaction/Action/CameraCode/binocular_camera/modejson/rt_model_simplified_1184_1920.engine";
 
 int main(int argc, char* argv[])
 {
@@ -157,23 +157,26 @@ int main(int argc, char* argv[])
         std::cout << "有图像为空！" << std::endl;
     }
 
-    cv::Mat left_image_border;
-    cv::copyMakeBorder(left_image,left_image_border ,240, 0, 0, 0, 0, (255, 255, 255));
-    cv::Mat right_image_border;
-    cv::copyMakeBorder(right_image,right_image_border ,240, 0, 0, 0, 0, (255, 255, 255));
-    cv::namedWindow("leftImage", cv::WINDOW_NORMAL);
-    cv::namedWindow("rightImage", cv::WINDOW_NORMAL);
+    cv::Mat left_cropped = left_image(cv::Range(0,1184),cv::Range(0,1920));
+    cv::Mat right_cropped = right_image(cv::Range(0,1184),cv::Range(0,1920));
 
-    cv::imshow("leftImage", left_image_border);
-    cv::imshow("rightImage", right_image_border);
+    // cv::Mat left_image_border;
+    // cv::copyMakeBorder(left_image,left_image_border ,240, 0, 0, 0, 0, (255, 255, 255));
+    // cv::Mat right_image_border;
+    // cv::copyMakeBorder(right_image,right_image_border ,240, 0, 0, 0, 0, (255, 255, 255));
+    // cv::namedWindow("leftImage", cv::WINDOW_NORMAL);
+    // cv::namedWindow("rightImage", cv::WINDOW_NORMAL);
 
-    cv::imwrite("/home/pswaction/Action/CameraCode/binocular_camera/modeTest/IGEV++/pic/left_border.jpg", left_image_border);
-    cv::imwrite("/home/pswaction/Action/CameraCode/binocular_camera/modeTest/IGEV++/pic/right_border.jpg", right_image_border);
+    // cv::imshow("leftImage", left_image_border);
+    // cv::imshow("rightImage", right_image_border);
+
+    cv::imwrite("/home/pswaction/Action/CameraCode/binocular_camera/modeTest/IGEV++/pic/left_cropped1.jpg", left_cropped);
+    cv::imwrite("/home/pswaction/Action/CameraCode/binocular_camera/modeTest/IGEV++/pic/right_cropped1.jpg", right_cropped);
 
     igevpp = new IGEV(modelPathDepth);
     igevpp->make_pipe(true);
     cv::waitKey(1);
-    igevpp->get_disparity(left_image_border, right_image_border);
+    igevpp->get_disparity(left_cropped, right_cropped);
     // {
         // Timer timer(std::chrono::milliseconds(1000), get_fps);
         // timer.start();

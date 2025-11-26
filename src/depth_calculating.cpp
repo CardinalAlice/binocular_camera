@@ -1,6 +1,6 @@
 #include "depth_calculating.hpp"
 #include <opencv2/imgproc.hpp>
-#include </home/jiange/opencv/opencv_contrib/modules/ximgproc/include/opencv2/ximgproc.hpp>
+#include </home/pswaction/opencv/opencv_contrib/modules/ximgproc/include/opencv2/ximgproc.hpp>
 
 DepthCal::DepthCal():point_cloud(new PointCloud<pcl::PointXYZ>)
 {
