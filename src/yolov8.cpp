@@ -450,6 +450,7 @@ void YOLOv8::dispart_calculate(DataInThreads& data, bool is_right) {
         recorder2.PushToRecord(data.x,"x");
         recorder2.PushToRecord(data.y,"y");
         recorder2.PushToRecord(data.z,"z");
+        recorder2.PrintToFile();
 
     }
 }
