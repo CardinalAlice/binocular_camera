@@ -2,7 +2,6 @@
 /build/
 /cmake-build-debug/
 /data/
-/modejson/*.engine
 /info.txt
 /package.xml
 /.idea/
