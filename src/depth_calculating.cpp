@@ -46,8 +46,8 @@ bool DepthCal::stereo_correction(const Mat& input_img_l, const Mat& input_img_r)
     for (int i = 0; i < concat_img.rows; i += 50){
         line(concat_img, Point(0, i), Point(concat_img.cols, i), Scalar(0, 255, 0), 1, 8);
     }
-    namedWindow("concat_img", WINDOW_NORMAL);
-    imshow("concat_img", concat_img);
+    // namedWindow("concat_img", WINDOW_NORMAL);
+    // imshow("concat_img", concat_img);
     return 1;
     }
 }
