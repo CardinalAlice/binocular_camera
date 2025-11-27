@@ -113,7 +113,7 @@ void bi_recognize(DataInThreads& data)
     cv::namedWindow("right_yolo", cv::WINDOW_NORMAL);
     cv::imshow("left_yolo", yolov8_left->res);
     cv::imshow("right_yolo", yolov8_right->res);
-    cv::waitKey(1);
+    //cv::waitKey(1);
 }
 
 void bi_depth(DataInThreads& data)

@@ -389,20 +389,19 @@ void YOLOv8::dispart_calculate(DataInThreads& data, bool is_right) {
         data.right_ball_objects.clear();
         data.right_obj_x = 0;
         data.right_obj_y = 0;
-        data.renew_right = false;
 
         this->detect_ball(data.right_corr, data.right_ball_objects);
 
         if(!data.right_ball_objects.empty() && !data.right_ball_objects[0].rect.empty())
         {
             cv::Rect2f rrf = data.right_ball_objects[0].rect;
-            data.renew_right = true;
-            cv::Rect right_rect(cvRound(rrf.x), cvRound(rrf.y), cvRound(rrf.width), cvRound(rrf.height));
-            data.right_obj_x = right_rect.x + right_rect.width / 2;
-            data.right_obj_y = right_rect.y + right_rect.height / 2;
+            data.right_obj_x = rrf.x + rrf.width / 2;
+            data.right_obj_y = rrf.y + rrf.height / 2;
         }
         else {
-            // std::cout << "右图识别为空" << std::endl;
+            //std::cout << "右图识别为空" << std::endl;
+            // recorder2.PushToRecord(1,"error_right:");
+            // recorder2.PrintToFile();
             return;
         }
     }
@@ -411,28 +410,27 @@ void YOLOv8::dispart_calculate(DataInThreads& data, bool is_right) {
         data.left_ball_objects.clear();
         data.left_obj_x = 0;
         data.left_obj_y = 0;
-        data.renew_left = false;
 
         this->detect_ball(data.left_corr, data.left_ball_objects);
 
         if(!data.left_ball_objects.empty() && !data.left_ball_objects[0].rect.empty())
         {
-            data.renew_left = true;
             cv::Rect2f rlf = data.left_ball_objects[0].rect;
-            cv::Rect left_rect(cvRound(rlf.x), cvRound(rlf.y), cvRound(rlf.width), cvRound(rlf.height));
-            data.left_obj_x = left_rect.x + left_rect.width / 2;
-            data.left_obj_y = left_rect.y + left_rect.height / 2;
+            data.left_obj_x = rlf.x + rlf.width / 2;
+            data.left_obj_y = rlf.y + rlf.height / 2;
 
         }
         else {
-            // std::cout << "左图识别为空" << std::endl;
+            //std::cout << "左图识别为空" << std::endl;
+            // recorder2.PushToRecord(1,"error_left:");
+            // recorder2.PrintToFile();
             return;
         }
     }
-    if (data.renew_left && data.renew_right) {
-        data.renew_left = false;
-        data.renew_right = false;
-        int disp = abs (data.left_obj_x - data.right_obj_x);
+    // if (data.renew_left && data.renew_right) {
+    if (data.right_obj_x && data.left_obj_x) {
+
+        float disp = abs (data.left_obj_x - data.right_obj_x);
         float norm_T = 941.6239;
         float f_left_x = 1266.77728024814;
         float f_left_y = 1267.1275897665;
@@ -446,7 +444,10 @@ void YOLOv8::dispart_calculate(DataInThreads& data, bool is_right) {
         data.x =(data.left_obj_x - left_cx) * data.z / f_left_x;
         data.y =(data.left_obj_y - left_cy) * data.z / f_left_y;
 
-        std::cout << "坐标(x)为：" << data.x << "坐标(y)为：" << data.y << "深度(z)为：" << data.z << std::endl;
+        std::cout << "坐标(x)为：" << data.x << "坐标(y)为：" << data.y << "深度(z)为：" << data.z << "左边：" << data.left_obj_x << "右边：" << data.right_obj_x << std::endl;
+        recorder2.PushToRecord(data.left_obj_x,"left_obj_x");
+        recorder2.PushToRecord(data.right_obj_x,"right_obj_x");
+        recorder2.PushToRecord(disp,"disp");
         recorder2.PushToRecord(data.x,"x");
         recorder2.PushToRecord(data.y,"y");
         recorder2.PushToRecord(data.z,"z");

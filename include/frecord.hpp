@@ -131,10 +131,10 @@ struct DataInThreads
   std::vector<det::Object> right_ball_objects;
   cv::Mat left_cropped_frame;
   cv::Mat right_cropped_frame;
-  int left_obj_x = 0;
-  int left_obj_y = 0;
-  int right_obj_x = 0;
-  int right_obj_y = 0;
+  float left_obj_x = 0.0f;
+  float left_obj_y = 0.0f;
+  float right_obj_x = 0.0f;
+  float right_obj_y = 0.0f;
   int crop_l = 0;
   int crop_r = 0;
   float scale_l = 1.0f;
@@ -143,8 +143,7 @@ struct DataInThreads
   float x = 0.0f;
   float y = 0.0f;
   float z = 0.0f;
-  bool renew_left;
-  bool renew_right;
+
 };
 
 
