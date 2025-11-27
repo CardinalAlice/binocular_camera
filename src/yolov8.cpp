@@ -396,7 +396,8 @@ void YOLOv8::dispart_calculate(DataInThreads& data, bool is_right) {
         {
             cv::Rect2f rrf = data.right_ball_objects[0].rect;
             data.right_obj_x = rrf.x + rrf.width / 2;
-            data.right_obj_y = rrf.y + rrf.height / 2;
+            // data.right_obj_y = rrf.y + rrf.height / 2 ;
+            data.right_obj_y = 1200 - ( rrf.y + rrf.height / 2 ) ;
         }
         else {
             //std::cout << "右图识别为空" << std::endl;
@@ -417,8 +418,8 @@ void YOLOv8::dispart_calculate(DataInThreads& data, bool is_right) {
         {
             cv::Rect2f rlf = data.left_ball_objects[0].rect;
             data.left_obj_x = rlf.x + rlf.width / 2;
-            data.left_obj_y = rlf.y + rlf.height / 2;
-
+            // data.left_obj_y = rlf.y + rlf.height / 2 ;
+            data.left_obj_y = 1200 - ( rlf.y + rlf.height / 2 ) ;
         }
         else {
             //std::cout << "左图识别为空" << std::endl;
