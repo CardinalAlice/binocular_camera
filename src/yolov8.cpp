@@ -396,12 +396,13 @@ void YOLOv8::dispart_calculate(DataInThreads& data, bool is_right) {
         {
             cv::Rect2f rrf = data.right_ball_objects[0].rect;
             data.right_obj_x = rrf.x + rrf.width / 2;
+            // std::cout << "(rrf.y)为：" << rrf.y << "(rrf.height)为：" << rrf.height << std::endl;
             // data.right_obj_y = rrf.y + rrf.height / 2 ;
-            data.right_obj_y = 1200 - ( rrf.y + rrf.height / 2 ) ;
+            data.right_obj_y =  rrf.y + rrf.height / 2  ;
         }
         else {
-            //std::cout << "右图识别为空" << std::endl;
-            // recorder2.PushToRecord(1,"error_right:");
+            // std::cout << "右图识别为空" << std::endl;
+            // recorder2.PushToRecord(666,"右图丢失");
             // recorder2.PrintToFile();
             return;
         }
@@ -419,11 +420,11 @@ void YOLOv8::dispart_calculate(DataInThreads& data, bool is_right) {
             cv::Rect2f rlf = data.left_ball_objects[0].rect;
             data.left_obj_x = rlf.x + rlf.width / 2;
             // data.left_obj_y = rlf.y + rlf.height / 2 ;
-            data.left_obj_y = 1200 - ( rlf.y + rlf.height / 2 ) ;
+            data.left_obj_y =  rlf.y + rlf.height / 2  ;
         }
         else {
-            //std::cout << "左图识别为空" << std::endl;
-            // recorder2.PushToRecord(1,"error_left:");
+            // std::cout << "左图识别为空" << std::endl;
+            // recorder2.PushToRecord(666,"左图丢失：");
             // recorder2.PrintToFile();
             return;
         }
@@ -441,18 +442,23 @@ void YOLOv8::dispart_calculate(DataInThreads& data, bool is_right) {
 
         float f_avg = (f_left_x + f_right_x)/2;
 
-        data.z = f_avg * norm_T / disp;
-        data.x =(data.left_obj_x - left_cx) * data.z / f_left_x;
-        data.y =(data.left_obj_y - left_cy) * data.z / f_left_y;
+        float z = f_avg * norm_T / disp;
+        float x =(data.left_obj_x - left_cx) * z / f_left_x;
+        float y =(left_cy - data.left_obj_y) * z / f_left_y;
+        data.x = x;
+        data.y = 0.913545 * y + 0.406737 * z;
+        data.z = -0.406737 * y + 0.913545 * z;
 
-        std::cout << "坐标(x)为：" << data.x << "坐标(y)为：" << data.y << "深度(z)为：" << data.z << "左边：" << data.left_obj_x << "右边：" << data.right_obj_x << std::endl;
-        recorder2.PushToRecord(data.left_obj_x,"left_obj_x");
-        recorder2.PushToRecord(data.right_obj_x,"right_obj_x");
-        recorder2.PushToRecord(disp,"disp");
-        recorder2.PushToRecord(data.x,"x");
-        recorder2.PushToRecord(data.y,"y");
-        recorder2.PushToRecord(data.z,"z");
-        recorder2.PrintToFile();
+
+        // std::cout << "坐标(x，y，z)为：（" << data.x << "，" << data.y << "，" << data.z <<"）"<< std::endl;
+        // // std::cout << "原始(x)为：" << x << "原始(y)为：" << y << "原始(z)为：" << z << std::endl;
+        // // recorder2.PushToRecord(data.left_obj_x,"left_obj_x");
+        // // recorder2.PushToRecord(data.right_obj_x,"right_obj_x");
+        // // recorder2.PushToRecord(disp,"disp");
+        // recorder2.PushToRecord(data.x,"x");
+        // recorder2.PushToRecord(data.y,"y");
+        // recorder2.PushToRecord(data.z,"z");
+        // recorder2.PrintToFile();
 
     }
 }

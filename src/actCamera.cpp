@@ -1,6 +1,6 @@
 #include "actCamera.hpp"
 
-MindVision::MindVision():iStatus(-1)
+MindVision::MindVision():iStatus(-1),recorder4("jiange666")
 {
     total_frame = vector(CAMERA_NUM, 0);
     capture_frame = vector(CAMERA_NUM, 0);
@@ -177,7 +177,13 @@ void MindVision::frame_update(){
 
             //在成功调用CameraGetImageBuffer后，必须调用CameraReleaseImageBuffer来释放获得的buffer。
 			//否则再次调用CameraGetImageBuffer时，程序将被挂起一直阻塞，直到其他线程中调用CameraReleaseImageBuffer来释放了buffer
-        	int releaseFailCode = CameraReleaseImageBuffer(hCamera[i],pbyBuffer[i]);
+        	CameraReleaseImageBuffer(hCamera[i],pbyBuffer[i]);
+
+
+        	// std::cout << "计算帧数喽" << std::endl;
+        	// recorder4.PushToRecord(666,"健哥");
+        	// recorder4.PrintToFile();
+
 		//     if (releaseFailCode == CAMERA_STATUS_SUCCESS) {
 		// 	    std::cout << "清空" << i << "缓存区成功" << endl;
 		//     }

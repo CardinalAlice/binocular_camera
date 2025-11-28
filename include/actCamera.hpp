@@ -13,6 +13,7 @@
 #include <tuple>
 #include <vector>
 #include <functional>
+#include <frecord.hpp>
 
 
 #define CAMERA_NUM  2    // 摄像头数量
@@ -60,6 +61,7 @@ private:
     BYTE*			        pbyBuffer[CAMERA_NUM];			// 指向原始图像的指针
     Mat                     rgb_frame[CAMERA_NUM];          // 转换到Mat格式的图像
 
+	Recorder recorder4;
     cv::TickMeter tk;
     vector<int> total_frame, capture_frame, lost_frame;
 
