@@ -6,6 +6,7 @@ TensorRT 10.10.0.31.
 #include <cassert>
 #include <iostream>
 #include <cstring>
+#include <cmath>
 
 // TensorRT Plugin
 #include "NvInferPlugin.h"
@@ -448,17 +449,19 @@ void YOLOv8::dispart_calculate(DataInThreads& data, bool is_right) {
         data.x = x;
         data.y = 0.913545 * y + 0.406737 * z;
         data.z = -0.406737 * y + 0.913545 * z;
+        float songmingzhen = std::sqrt(x * x + y * y + z * z);
 
 
-        // std::cout << "坐标(x，y，z)为：（" << data.x << "，" << data.y << "，" << data.z <<"）"<< std::endl;
-        // // std::cout << "原始(x)为：" << x << "原始(y)为：" << y << "原始(z)为：" << z << std::endl;
-        // // recorder2.PushToRecord(data.left_obj_x,"left_obj_x");
-        // // recorder2.PushToRecord(data.right_obj_x,"right_obj_x");
-        // // recorder2.PushToRecord(disp,"disp");
-        // recorder2.PushToRecord(data.x,"x");
-        // recorder2.PushToRecord(data.y,"y");
-        // recorder2.PushToRecord(data.z,"z");
-        // recorder2.PrintToFile();
+        std::cout << "坐标(x，y，z)为：（" << data.x << "，" << data.y << "，" << data.z <<"）。离相机左镜头距离为："<< songmingzhen << std::endl;
+        // std::cout << "原始(x)为：" << x << "原始(y)为：" << y << "原始(z)为：" << z << std::endl;
+        // recorder2.PushToRecord(data.left_obj_x,"left_obj_x");
+        // recorder2.PushToRecord(data.right_obj_x,"right_obj_x");
+        // recorder2.PushToRecord(disp,"disp");
+        recorder2.PushToRecord(data.x,"x");
+        recorder2.PushToRecord(data.y,"y");
+        recorder2.PushToRecord(data.z,"z");
+        recorder2.PushToRecord(songmingzhen,"离相机左镜头距离");
+        recorder2.PrintToFile();
 
     }
 }

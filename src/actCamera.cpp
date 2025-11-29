@@ -1,6 +1,6 @@
 #include "actCamera.hpp"
 
-MindVision::MindVision():iStatus(-1),recorder4("jiange666")
+MindVision::MindVision():iStatus(-1),recorder4("采集帧率")
 {
     total_frame = vector(CAMERA_NUM, 0);
     capture_frame = vector(CAMERA_NUM, 0);
@@ -55,28 +55,28 @@ void MindVision::camera_init(){
             cout << "摄像头初始化失败，状态码：" << iStatus << endl;
             return;
         }
-        
+
         // 获取相机的特性
         CameraGetCapability(hCamera[i], &tCapability[i]);
-        
+
         // 手动分配图像内存
         g_pRgbBuffer[i] = (unsigned char*)malloc(tCapability[i].sResolutionRange.iHeightMax * tCapability[i].sResolutionRange.iWidthMax * 3);
         if (g_pRgbBuffer[i] == nullptr) {
             cout << "内存分配失败" << endl;
             return;
         }
-        
+
         // 让SDK进入工作模式
         CameraPlay(hCamera[i]);
         cout<<"SDK工作"<<endl;
-        
+
         // 设置相机图像格式
         if (tCapability[i].sIspCapacity.bMonoSensor) {
             CameraSetIspOutFormat(hCamera[i], CAMERA_MEDIA_TYPE_MONO8);
         } else {
             CameraSetIspOutFormat(hCamera[i], CAMERA_MEDIA_TYPE_BGR8);
         }
-        
+
         // 设置自动曝光模式
         int mode = false;
         CameraSetAeState(hCamera[i], false);
@@ -88,13 +88,16 @@ void MindVision::camera_init(){
 
         // 设置帧速率
         int speed = 2;
-        CameraSetFrameSpeed(hCamera[i], 2);
+        CameraSetFrameSpeed(hCamera[i], 1);
         CameraGetFrameSpeed(hCamera[i], &speed);
         cout << "帧速率: " << speed << endl;
+    	cout << "帧速率个数: " << tCapability[i].iFrameSpeedDesc
+	<< "当前帧速率编号: " << tCapability[i].pFrameSpeedDesc[speed].iIndex
+	<< "描述: " << tCapability[i].pFrameSpeedDesc[speed].acDescription << endl;
         
         // 设置帧率
         int rate = 0;
-        CameraSetFrameRate(hCamera[i], 120);
+        CameraSetFrameRate(hCamera[i], -1);
         CameraGetFrameRate(hCamera[i], &rate);
         cout << "帧率: " << rate << endl;
         
@@ -143,7 +146,7 @@ void MindVision::camera_init(){
         CameraGetTriggerMode(hCamera[i], &trigger_mode);
         cout << "相机触发模式: " << trigger_mode << endl;
 
-        print_info(&tCapability[i]);
+        // print_info(&tCapability[i]);
     }
 }
 
@@ -170,7 +173,7 @@ void MindVision::frame_update(){
 		    // cout << "------------------------时间:" << tk.getTimeMilli() << endl;
 		    // 将图像转换成Mat格式
 		    rgb_frame[i] = Mat(
-					Size(sFrameInfo[i].iWidth,sFrameInfo[i].iHeight), 
+					Size(sFrameInfo[i].iWidth,sFrameInfo[i].iHeight),
 					sFrameInfo[i].uiMediaType == CAMERA_MEDIA_TYPE_MONO8 ? CV_8UC1 : CV_8UC3,
 					g_pRgbBuffer[i]
 					);

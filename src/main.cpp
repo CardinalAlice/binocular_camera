@@ -84,10 +84,10 @@ void bi_update(DataInThreads& data)
         std::cout << "[Warning] 2个摄像机未成功连接!!!" << std::endl;
         should_exit = true;
     }
-    if (!data.left_src.empty() && !data.right_src.empty()) {
-        keyboard.add_image(data.left_src, "left");
-        keyboard.add_image(data.right_src, "right");
-    }
+    // if (!data.left_src.empty() && !data.right_src.empty()) {
+    //     keyboard.add_image(data.left_src, "left");
+    //     keyboard.add_image(data.right_src, "right");
+    // }
 }
 
 void bi_preprocess(DataInThreads& data)

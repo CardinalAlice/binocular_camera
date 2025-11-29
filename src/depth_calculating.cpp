@@ -2,9 +2,9 @@
 #include <opencv2/imgproc.hpp>
 #include </home/pswaction/opencv/opencv_contrib/modules/ximgproc/include/opencv2/ximgproc.hpp>
 
-DepthCal::DepthCal():point_cloud(new PointCloud<pcl::PointXYZ>),recorder3("666")
+DepthCal::DepthCal():point_cloud(new PointCloud<pcl::PointXYZ>),recorder3("校正帧率")
 {
-    //calculate_remapping_matrix();
+    calculate_remapping_matrix(imageSize);
 }
 
 DepthCal::~DepthCal(){
@@ -35,14 +35,14 @@ bool DepthCal::stereo_correction(const Mat& input_img_l, const Mat& input_img_r)
     return 1;
     }
     if(!input_img_l.empty() && !input_img_r.empty()){
-    Size imageSize = input_img_l.size();
-    calculate_remapping_matrix(imageSize);
+    // Size imageSize = input_img_l.size();
+    // calculate_remapping_matrix(imageSize);
 	// 畸变矫正及立体矫正
     remap(input_img_l, rectifyImageL, mapLx, mapLy, INTER_LINEAR);
 	remap(input_img_r, rectifyImageR, mapRx, mapRy, INTER_LINEAR);
 
         // std::cout << "计算帧数喽" << std::endl;
-        // recorder3.PushToRecord(666,"健哥");
+        // recorder3.PushToRecord(666,"校正帧率");
         // recorder3.PrintToFile();
 
     // 显示矫正后的图像并画线
@@ -51,7 +51,7 @@ bool DepthCal::stereo_correction(const Mat& input_img_l, const Mat& input_img_r)
     // for (int i = 0; i < concat_img.rows; i += 50){
     //     line(concat_img, Point(0, i), Point(concat_img.cols, i), Scalar(0, 255, 0), 1, 8);
     // }
-
+    //
     // namedWindow("concat_img", WINDOW_NORMAL);
     // imshow("concat_img", concat_img);
     return 1;
