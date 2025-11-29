@@ -103,12 +103,12 @@ void KeyboardHandler::process_images() {
                             + std::to_string(standard_time_->tm_sec) + + "-" + std::to_string(time_.tv_usec) + ".png";
         if(auto_capture_ || is_bino_capture_auto_)
         {
-            if (window_name == "left") {
-                std::cout << "Left:" << cv::imwrite(filename, img) << "  ";
+            if (window_name == "left_corr") {
+                std::cout << "left_corr:" << cv::imwrite(filename, img) << "  ";
                 is_bino_capture_auto_ = true;
             }
-            if (window_name == "right" && is_bino_capture_auto_) {
-                std::cout << "Right:" << cv::imwrite(filename, img) << std::endl;
+            if (window_name == "right_corr" && is_bino_capture_auto_) {
+                std::cout << "right_corr:" << cv::imwrite(filename, img) << std::endl;
                 is_bino_capture_auto_ = false;
             }
         }

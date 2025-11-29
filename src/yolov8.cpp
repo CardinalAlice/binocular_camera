@@ -402,7 +402,7 @@ void YOLOv8::dispart_calculate(DataInThreads& data, bool is_right) {
             data.right_obj_y =  rrf.y + rrf.height / 2  ;
         }
         else {
-            // std::cout << "右图识别为空" << std::endl;
+            std::cout << "右图识别为空" << std::endl;
             // recorder2.PushToRecord(666,"右图丢失");
             // recorder2.PrintToFile();
             return;
@@ -424,7 +424,7 @@ void YOLOv8::dispart_calculate(DataInThreads& data, bool is_right) {
             data.left_obj_y =  rlf.y + rlf.height / 2  ;
         }
         else {
-            // std::cout << "左图识别为空" << std::endl;
+            std::cout << "左图识别为空" << std::endl;
             // recorder2.PushToRecord(666,"左图丢失：");
             // recorder2.PrintToFile();
             return;
@@ -434,6 +434,9 @@ void YOLOv8::dispart_calculate(DataInThreads& data, bool is_right) {
     if (data.right_obj_x && data.left_obj_x) {
 
         float disp = abs (data.left_obj_x - data.right_obj_x);
+        //3阶多项式拟合，补偿视差
+        float disp_corr3 = -3.102706e-06 * disp * disp * disp + 2.675717e-03 * disp * disp +3.112343e-01 * disp + 56.046404;
+
         float norm_T = 941.6239;
         float f_left_x = 1266.77728024814;
         float f_left_y = 1267.1275897665;
@@ -443,7 +446,8 @@ void YOLOv8::dispart_calculate(DataInThreads& data, bool is_right) {
 
         float f_avg = (f_left_x + f_right_x)/2;
 
-        float z = f_avg * norm_T / disp;
+        // float z = f_avg * norm_T / disp;
+        float z = f_avg * norm_T / disp_corr3;
         float x =(data.left_obj_x - left_cx) * z / f_left_x;
         float y =(left_cy - data.left_obj_y) * z / f_left_y;
         data.x = x;
@@ -451,12 +455,12 @@ void YOLOv8::dispart_calculate(DataInThreads& data, bool is_right) {
         data.z = -0.406737 * y + 0.913545 * z;
         float songmingzhen = std::sqrt(x * x + y * y + z * z);
 
-
         std::cout << "坐标(x，y，z)为：（" << data.x << "，" << data.y << "，" << data.z <<"）。离相机左镜头距离为："<< songmingzhen << std::endl;
         // std::cout << "原始(x)为：" << x << "原始(y)为：" << y << "原始(z)为：" << z << std::endl;
         // recorder2.PushToRecord(data.left_obj_x,"left_obj_x");
         // recorder2.PushToRecord(data.right_obj_x,"right_obj_x");
-        // recorder2.PushToRecord(disp,"disp");
+        // recorder2.PushToRecord(disp,"原始disp");
+        // recorder2.PushToRecord(disp_corr3,"补偿disp_corr3");
         recorder2.PushToRecord(data.x,"x");
         recorder2.PushToRecord(data.y,"y");
         recorder2.PushToRecord(data.z,"z");
