@@ -8,6 +8,7 @@
 #include <pcl-1.13/pcl/pcl_base.h>
 #include <pcl-1.13/pcl/point_types.h>
 #include <frecord.hpp>
+#include <opencv2/cudawarping.hpp>
 
 
 using namespace std;
@@ -78,6 +79,8 @@ private:
     Mat rectifyImageL, rectifyImageR;       // 矫正后的图像
     Mat disparity_matrix;                   // 计算出的视差矩阵
     pcl::PointCloud<pcl::PointXYZ>::Ptr point_cloud; // 计算出的点云
+
+    cv::cuda::GpuMat cu_mapRx, cu_mapRy, cu_mapLx, cu_mapLy;         //cuda加速的映射表
 
     void calculate_remapping_matrix(Size imageSize);
 };
