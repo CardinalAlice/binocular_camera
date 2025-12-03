@@ -95,10 +95,10 @@ void bi_preprocess(DataInThreads& data)
     depth_cal.stereo_correction(data.left_src,data.right_src);
     data.left_corr = depth_cal.get_rectifyImageL();
     data.right_corr = depth_cal.get_rectifyImageR();
-    if (!data.left_corr.empty() && !data.right_corr.empty()) {
-        keyboard.add_image(data.left_corr, "left_corr");
-        keyboard.add_image(data.right_corr, "right_corr");
-    }
+    // if (!data.left_corr.empty() && !data.right_corr.empty()) {
+    //     keyboard.add_image(data.left_corr, "left_corr");
+    //     keyboard.add_image(data.right_corr, "right_corr");
+    // }
     get_time(data);
 }
 
