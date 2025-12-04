@@ -33,19 +33,19 @@ def plot_xyz_3d(arr):
     # 统一坐标轴尺度
     # 获取所有坐标的最小值和最大值
     all_coords = np.concatenate([x, y, z])
-    min_val = np.min(all_coords)
+    # min_val = np.min(all_coords)
     max_val = np.max(all_coords)
 
     # 设置相同的坐标轴范围
-    ax.set_xlim([min_val, max_val])
-    ax.set_ylim([min_val, max_val])
-    ax.set_zlim([min_val, max_val])
+    ax.set_xlim([-max_val, max_val])
+    ax.set_ylim([-max_val, max_val])
+    ax.set_zlim([-max_val, max_val])
 
     # 设置相同的刻度间隔
     ax.set_aspect('auto')  # 保持自动比例，但范围相同
 
     # 设置相同的刻度标签
-    ticks = np.linspace(min_val, max_val, 5)
+    ticks = np.linspace(-max_val, max_val, 5)
     ax.set_xticks(ticks)
     ax.set_yticks(ticks)
     ax.set_zticks(ticks)
@@ -95,7 +95,7 @@ def plot_xyz_by_index(arr):
     plt.tight_layout()
     plt.show()
 # ---------- 使用 ----------
-path = "/home/jiange/桌面/Action/明真哥的实验品/binocular_camera/binocular_camera/build/record/yolo_ball/2025-11-29 17-15 ball_yolo_ball.txt"
+path = "/home/jiange/桌面/Action/明真哥的实验品/binocular_camera/binocular_camera/build/record/yolo_ball/2025-12-04 18-56 ball_yolo_ball.txt"
 arr = load_xyz_from_txt(path)
 print("读取到行数:", arr.shape[0])
 plot_xyz_3d(arr)
