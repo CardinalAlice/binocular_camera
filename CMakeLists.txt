@@ -51,7 +51,7 @@ find_package(PCL REQUIRED)
 
 ## 6) TensorRT
 # 不要再把 TensorRT_LIBRARIES 设置成目录，而是后面用 link_directories 指定目录
-set(TENSORRT_DIR /home/jiange/TensorRT-10.10.0.31.Linux.x86_64-gnu.cuda-11.8/TensorRT-10.10.0.31)
+set(TENSORRT_DIR /home/pswaction/TensorRT-10.10.0.31)
 
 # realsense
 set(realsense2_DIR /usr/share/realsense2)
@@ -69,7 +69,7 @@ find_package(realsense2 REQUIRED)
 #)
 
 link_libraries(
-        /home/jiange/MindvisionSDK/lib/x64/libMVSDK.so
+        /home/pswaction/MindvisionSDK/lib/x64/libMVSDK.so
 )
 
 set(CUDA_LIBRARY_DIRS /usr/local/cuda-11.8/targets/x86_64-linux/include/)

@@ -12,7 +12,7 @@ TensorRT 10.10.0.31.
 #include "NvInferPlugin.h"
 using namespace std;
 
-YOLOv8::YOLOv8(const std::string& engine_file_path) :recorder2("yolo_ball"), oldleftx(0), oldrightx(0), oldlefty(0), oldrighty(0)
+YOLOv8::YOLOv8(const std::string& engine_file_path) :recorder2("yolo_ball")
 {
     // 1) 读取模型文件到内存
     std::ifstream file(engine_file_path, std::ios::binary); //读取engine
@@ -172,41 +172,6 @@ void YOLOv8::make_pipe(bool warmup)
             this->infer();
         }
         std::cout << "model warmup 10 times" << std::endl;
-    }
-}
-
-//crop_and_roi: 以上一帧裁剪
-HAJIMI YOLOv8::crop_and_roi(const cv::Mat& image, cv::Mat& out, cv::Size& size, bool is_right)
-{
-    if (is_right)
-    {
-        int rightx, righty;
-        rightx = oldrightx;
-        righty = oldrighty;
-        // 限幅函数
-        rightx = clamp(rightx, size.width/2, image.cols - size.width/2);
-        righty = clamp(righty, size.width/2, image.rows - size.height/2);
-        cv::Rect roi(rightx - size.width/2, righty - size.height/2, size.width, size.height);
-        out = image(roi).clone();
-        HAJIMI hajimi;
-        hajimi.dw = oldrightx - rightx - size.width/2;
-        hajimi.dh = oldrighty - righty - size.height/2;
-        return hajimi;
-    }
-    else
-    {
-        int leftx, lefty;
-        leftx = oldleftx;
-        lefty = oldlefty;
-
-        leftx = clamp(leftx, size.width/2, image.cols - size.width/2);
-        lefty = clamp(lefty, size.width/2, image.rows - size.height/2);
-        cv::Rect roi(leftx - size.width/2, lefty - size.height/2, size.width, size.height);
-        out = image(roi).clone();
-        HAJIMI hajimi;
-        hajimi.dw = oldleftx - leftx - size.width/2;
-        hajimi.dh = oldlefty - lefty - size.height/2;
-        return hajimi;
     }
 }
 
@@ -421,32 +386,22 @@ void YOLOv8::draw_ball(const cv::Mat& image, std::vector<Object>& ball)
 
 void YOLOv8::dispart_calculate(DataInThreads& data, bool is_right) {
 
-    HAJIMI manbo = {0, 0};
-    cv::Mat buzaimanbo_r, buzaimanbo_l;
     if (is_right) {
         data.right_ball_objects.clear();
         data.right_obj_x = 0;
         data.right_obj_y = 0;
-        if (oldrightx==0 && oldrighty==0)
-        {
-            this->detect_ball(data.right_corr, data.right_ball_objects);
-        }
-        else
-        {
-            manbo = this->crop_and_roi(data.right_corr, buzaimanbo_r, size, RIGHT);
-            this->detect_ball(buzaimanbo_r, data.right_ball_objects);
-        }
+
+        this->detect_ball(data.right_corr, data.right_ball_objects);
+
         if(!data.right_ball_objects.empty() && !data.right_ball_objects[0].rect.empty())
         {
             cv::Rect2f rrf = data.right_ball_objects[0].rect;
-            data.right_obj_x = rrf.x + rrf.width / 2 + manbo.dw + oldrightx;
-            data.right_obj_y =  rrf.y + rrf.height / 2 + manbo.dh + oldrighty;
-            oldrightx = static_cast<int>(data.right_obj_x);
-            oldrighty = static_cast<int>(data.right_obj_y);
+            data.right_obj_x = rrf.x + rrf.width / 2;
+            // std::cout << "(rrf.y)为：" << rrf.y << "(rrf.height)为：" << rrf.height << std::endl;
+            // data.right_obj_y = rrf.y + rrf.height / 2 ;
+            data.right_obj_y =  rrf.y + rrf.height / 2  ;
         }
         else {
-            oldrightx = 0;
-            oldrighty = 0;
             std::cout << "右图识别为空" << std::endl;
             // recorder2.PushToRecord(666,"右图丢失");
             // recorder2.PrintToFile();
@@ -458,39 +413,29 @@ void YOLOv8::dispart_calculate(DataInThreads& data, bool is_right) {
         data.left_ball_objects.clear();
         data.left_obj_x = 0;
         data.left_obj_y = 0;
-        if (oldleftx==0 && oldlefty==0)
-        {
-            this->detect_ball(data.left_corr, data.left_ball_objects);
-        }
-        else
-        {
-            cv::Mat buzaimanbo;
-            manbo = this->crop_and_roi(data.left_corr, buzaimanbo_l, size, LEFT);
-            this->detect_ball(buzaimanbo_l, data.left_ball_objects);
-        }
+
+        this->detect_ball(data.left_corr, data.left_ball_objects);
 
         if(!data.left_ball_objects.empty() && !data.left_ball_objects[0].rect.empty())
         {
             cv::Rect2f rlf = data.left_ball_objects[0].rect;
-            data.left_obj_x = rlf.x + rlf.width / 2 + manbo.dw + oldleftx;
-            data.left_obj_y =  rlf.y + rlf.height / 2 + manbo.dh + oldlefty;
-            oldleftx = static_cast<int>(data.left_obj_x);
-            oldlefty = static_cast<int>(data.left_obj_x);
+            data.left_obj_x = rlf.x + rlf.width / 2;
+            // data.left_obj_y = rlf.y + rlf.height / 2 ;
+            data.left_obj_y =  rlf.y + rlf.height / 2  ;
         }
         else {
-            oldleftx = 0;
-            oldlefty = 0;
             std::cout << "左图识别为空" << std::endl;
             // recorder2.PushToRecord(666,"左图丢失：");
             // recorder2.PrintToFile();
             return;
         }
     }
+    // if (data.renew_left && data.renew_right) {
     if (data.right_obj_x && data.left_obj_x) {
 
         float disp = abs (data.left_obj_x - data.right_obj_x);
         //3阶多项式拟合，补偿视差
-        float disp_corr3 = -1.96088255e-06 * disp * disp * disp + 1.63191655e-03 * disp * disp + 6.14018500e-01 * disp + 2.86527563e+01;
+        float disp_corr3 = -3.102706e-06 * disp * disp * disp + 2.675717e-03 * disp * disp +3.112343e-01 * disp + 56.046404;
 
         float norm_T = 941.6239;
         float f_left_x = 1266.77728024814;
@@ -504,7 +449,7 @@ void YOLOv8::dispart_calculate(DataInThreads& data, bool is_right) {
         // float z = f_avg * norm_T / disp;
         float z = f_avg * norm_T / disp_corr3;
         float x =(data.left_obj_x - left_cx) * z / f_left_x;
-        float y =(left_cy - data.left_obj_y ) * z / f_left_y;
+        float y =(left_cy - data.left_obj_y) * z / f_left_y;
         data.x = x;
         data.y = 0.913545 * y + 0.406737 * z;
         data.z = -0.406737 * y + 0.913545 * z;
@@ -514,8 +459,8 @@ void YOLOv8::dispart_calculate(DataInThreads& data, bool is_right) {
         // std::cout << "原始(x)为：" << x << "原始(y)为：" << y << "原始(z)为：" << z << std::endl;
         // recorder2.PushToRecord(data.left_obj_x,"left_obj_x");
         // recorder2.PushToRecord(data.right_obj_x,"right_obj_x");
-        recorder2.PushToRecord(disp,"原始disp");
-        recorder2.PushToRecord(disp_corr3,"补偿disp_corr3");
+        // recorder2.PushToRecord(disp,"原始disp");
+        // recorder2.PushToRecord(disp_corr3,"补偿disp_corr3");
         recorder2.PushToRecord(data.x,"x");
         recorder2.PushToRecord(data.y,"y");
         recorder2.PushToRecord(data.z,"z");

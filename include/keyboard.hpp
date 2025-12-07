@@ -48,7 +48,7 @@ private:
     std::map<std::string, cv::Mat> images_;  // 窗口名 -> 图像
     std::vector<std::string> window_names_;  // 保持窗口顺序
 
-    const std::string CAPTURE_DIR = "/home/jiange/桌面/Action/明真哥的实验品/binocular_camera/binocular_camera/data";
+    const std::string CAPTURE_DIR = "/home/pswaction/Action/CameraCode/binocular_camera/data";
     std::atomic<int> image_counter_{0};
     struct timeval time_;
     struct tm* standard_time_;
