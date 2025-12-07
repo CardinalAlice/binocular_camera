@@ -96,6 +96,12 @@ void bi_preprocess(DataInThreads& data)
     data.left_corr = depth_cal.get_rectifyImageL();
     data.right_corr = depth_cal.get_rectifyImageR();
     // if (!data.left_corr.empty() && !data.right_corr.empty()) {
+    //     cv::namedWindow("left_corr", cv::WINDOW_NORMAL);
+    //     cv::namedWindow("right_corr", cv::WINDOW_NORMAL);
+    //     cv::imshow("left_corr", data.left_corr);
+    //     cv::imshow("right_corr", data.right_corr);
+    // }
+    // if (!data.left_corr.empty() && !data.right_corr.empty()) {
     //     keyboard.add_image(data.left_corr, "left_corr");
     //     keyboard.add_image(data.right_corr, "right_corr");
     // }
@@ -109,11 +115,11 @@ void bi_recognize(DataInThreads& data)
     // yolov8_left->deal_stereo_roi(data, LEFT);
     // yolov8_right->deal_stereo_roi(data, RIGHT);
     get_time(data);
-    cv::namedWindow("left_yolo", cv::WINDOW_NORMAL);
-    cv::namedWindow("right_yolo", cv::WINDOW_NORMAL);
-    cv::imshow("left_yolo", yolov8_left->res);
-    cv::imshow("right_yolo", yolov8_right->res);
-    //cv::waitKey(1);
+     cv::namedWindow("left_yolo", cv::WINDOW_NORMAL);
+     cv::namedWindow("right_yolo", cv::WINDOW_NORMAL);
+     cv::imshow("left_yolo", yolov8_left->res);
+     cv::imshow("right_yolo", yolov8_right->res);
+    cv::waitKey(1);
 }
 
 void bi_depth(DataInThreads& data)
@@ -144,8 +150,8 @@ int main(int argc, char* argv[])
     signal(SIGINT, sigint_handler);
     cudaSetDevice(0);
 
-    const std::string modelPathDepth = "/home/pswaction/Action/CameraCode/binocular_camera/modejson/rt_model_simplified.engine";
-    const std::string engine_file_path{"/home/pswaction/Action/CameraCode/binocular_camera/modejson/real_ball.engine"};
+    const std::string modelPathDepth = "/home/jiange/Action/CameraCode/binocular_camera/modejson/rt_model_simplified.engine";
+    const std::string engine_file_path{"/home/jiange/桌面/Action/明真哥的实验品/binocular_camera/binocular_camera/modejson/real_ball_plus_fp16.engine"};
     // igevpp = new IGEV(modelPathDepth);
     // igevpp->make_pipe(true);
     yolov8_left = new YOLOv8(engine_file_path);

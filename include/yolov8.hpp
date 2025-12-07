@@ -21,6 +21,11 @@ using namespace std;
 #define LEFT 0
 #define RIGHT 1
 
+struct HAJIMI
+{
+    int dw;
+    int dh;
+};
 
 class YOLOv8
 {
@@ -41,6 +46,7 @@ private:
     void preprocess(vector<cv::Rect>& bboxes, vector<float>& scores, vector<int>& labels, vector<int>& indices, float score_thres, float iou_thres, int topk, int num_labels); //预处理
     void postprocess_ball(float score_thres = 0.70f, float iou_thres = 0.65f, int topk = 100, int num_labels = 1); //识别处理
     void draw_ball(const cv::Mat& image, std::vector<Object>& ball); //画框
+    HAJIMI crop_and_roi(const cv::Mat& image, cv::Mat& out, cv::Size& size, bool is_right);//裁剪
 
     // 工具函数
     int type_to_size(nvinfer1::DataType dt);
@@ -68,6 +74,9 @@ private:
     bool     resultFlag  = false;
 
     PreParam pparam;
+
+    //上一帧左右球对象坐标
+    int oldleftx, oldlefty, oldrightx, oldrighty;
 
 private:
     nvinfer1::ICudaEngine*       engine  = nullptr;
