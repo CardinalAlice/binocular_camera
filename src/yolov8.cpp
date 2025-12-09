@@ -132,13 +132,6 @@ int YOLOv8::get_size_by_dims(const nvinfer1::Dims& dims) {
     return size;
 }
 
-// clamp函数
-float YOLOv8::clamp(float val, float min_val, float max_val) {
-    if (val < min_val) return min_val;
-    if (val > max_val) return max_val;
-    return val;
-}
-
 // 分配显存及模型热身
 void YOLOv8::make_pipe(bool warmup)
 {
@@ -176,38 +169,31 @@ void YOLOv8::make_pipe(bool warmup)
 }
 
 //crop_and_roi: 以上一帧裁剪
-HAJIMI YOLOv8::crop_and_roi(const cv::Mat& image, cv::Mat& out, cv::Size& size, bool is_right)
+HAJIMI YOLOv8::crop_and_roi(const cv::Mat& image, cv::Mat& out, bool is_right)
 {
     if (is_right)
     {
-        int rightx, righty;
-        rightx = oldrightx;
-        righty = oldrighty;
-        // 限幅函数
-        rightx = clamp(rightx, size.width/2, image.cols - size.width/2);
-        righty = clamp(righty, size.width/2, image.rows - size.height/2);
+        int rightx = std::clamp(oldrightx, size.width/2, image.cols - size.width/2);
+        int righty = std::clamp(oldrighty, size.width/2, image.rows - size.height/2);
         cv::Rect roi(rightx - size.width/2, righty - size.height/2, size.width, size.height);
-        out = image(roi).clone();
+        image(roi).copyTo(out);
         HAJIMI hajimi;
-        hajimi.dw = oldrightx - rightx - size.width/2;
-        hajimi.dh = oldrighty - righty - size.height/2;
+        hajimi.dw = rightx - size.width/2;
+        hajimi.dh = righty - size.height/2;
         return hajimi;
     }
     else
-    {
-        int leftx, lefty;
-        leftx = oldleftx;
-        lefty = oldlefty;
-
-        leftx = clamp(leftx, size.width/2, image.cols - size.width/2);
-        lefty = clamp(lefty, size.width/2, image.rows - size.height/2);
+        {
+        int leftx = std::clamp(oldleftx, size.width/2, image.cols - size.width/2);
+        int lefty = std::clamp(oldlefty, size.width/2, image.rows - size.height/2);
         cv::Rect roi(leftx - size.width/2, lefty - size.height/2, size.width, size.height);
-        out = image(roi).clone();
+        image(roi).copyTo(out);
         HAJIMI hajimi;
-        hajimi.dw = oldleftx - leftx - size.width/2;
-        hajimi.dh = oldlefty - lefty - size.height/2;
+        hajimi.dw = leftx - size.width/2;
+        hajimi.dh = lefty - size.height/2;
         return hajimi;
     }
+
 }
 
 // Letterbox: 缩放 + Padding
@@ -353,10 +339,10 @@ void YOLOv8::preprocess(std::vector<cv::Rect>& bboxes,
         int label = (int)(max_s_ptr - scores_ptr);
 
         // 计算映射到原图坐标
-        float x0 = clamp((x_center - 0.5f * box_w) * r, 0.f, w);
-        float y0 = clamp((y_center - 0.5f * box_h) * r, 0.f, h);
-        float x1 = clamp((x_center + 0.5f * box_w) * r, 0.f, w);
-        float y1 = clamp((y_center + 0.5f * box_h) * r, 0.f, h);
+        float x0 = std::clamp((x_center - 0.5f * box_w) * r, 0.f, w);
+        float y0 = std::clamp((y_center - 0.5f * box_h) * r, 0.f, h);
+        float x1 = std::clamp((x_center + 0.5f * box_w) * r, 0.f, w);
+        float y1 = std::clamp((y_center + 0.5f * box_h) * r, 0.f, h);
 
         cv::Rect bbox;
         bbox.x = (int)x0;
@@ -422,7 +408,7 @@ void YOLOv8::draw_ball(const cv::Mat& image, std::vector<Object>& ball)
 void YOLOv8::dispart_calculate(DataInThreads& data, bool is_right) {
 
     HAJIMI manbo = {0, 0};
-    cv::Mat buzaimanbo_r, buzaimanbo_l;
+    cv::Mat img_CroppedL, img_CroppedR;
     if (is_right) {
         data.right_ball_objects.clear();
         data.right_obj_x = 0;
@@ -433,14 +419,14 @@ void YOLOv8::dispart_calculate(DataInThreads& data, bool is_right) {
         }
         else
         {
-            manbo = this->crop_and_roi(data.right_corr, buzaimanbo_r, size, RIGHT);
-            this->detect_ball(buzaimanbo_r, data.right_ball_objects);
+            manbo = this->crop_and_roi(data.right_corr, img_CroppedR, RIGHT);
+            this->detect_ball(img_CroppedR, data.right_ball_objects);
         }
         if(!data.right_ball_objects.empty() && !data.right_ball_objects[0].rect.empty())
         {
             cv::Rect2f rrf = data.right_ball_objects[0].rect;
-            data.right_obj_x = rrf.x + rrf.width / 2 + manbo.dw + oldrightx;
-            data.right_obj_y =  rrf.y + rrf.height / 2 + manbo.dh + oldrighty;
+            data.right_obj_x = rrf.x + rrf.width / 2 + manbo.dw;
+            data.right_obj_y =  rrf.y + rrf.height / 2 + manbo.dh;
             oldrightx = static_cast<int>(data.right_obj_x);
             oldrighty = static_cast<int>(data.right_obj_y);
         }
@@ -464,18 +450,17 @@ void YOLOv8::dispart_calculate(DataInThreads& data, bool is_right) {
         }
         else
         {
-            cv::Mat buzaimanbo;
-            manbo = this->crop_and_roi(data.left_corr, buzaimanbo_l, size, LEFT);
-            this->detect_ball(buzaimanbo_l, data.left_ball_objects);
+            manbo = this->crop_and_roi(data.left_corr, img_CroppedL, LEFT);
+            this->detect_ball(img_CroppedL, data.left_ball_objects);
         }
 
         if(!data.left_ball_objects.empty() && !data.left_ball_objects[0].rect.empty())
         {
             cv::Rect2f rlf = data.left_ball_objects[0].rect;
-            data.left_obj_x = rlf.x + rlf.width / 2 + manbo.dw + oldleftx;
-            data.left_obj_y =  rlf.y + rlf.height / 2 + manbo.dh + oldlefty;
+            data.left_obj_x = rlf.x + rlf.width / 2 + manbo.dw;
+            data.left_obj_y =  rlf.y + rlf.height / 2 + manbo.dh;
             oldleftx = static_cast<int>(data.left_obj_x);
-            oldlefty = static_cast<int>(data.left_obj_x);
+            oldlefty = static_cast<int>(data.left_obj_y);
         }
         else {
             oldleftx = 0;
@@ -490,7 +475,7 @@ void YOLOv8::dispart_calculate(DataInThreads& data, bool is_right) {
 
         float disp = abs (data.left_obj_x - data.right_obj_x);
         //3阶多项式拟合，补偿视差
-        float disp_corr3 = -1.96088255e-06 * disp * disp * disp + 1.63191655e-03 * disp * disp + 6.14018500e-01 * disp + 2.86527563e+01;
+        float disp_corr3 = -1.96088255e-06 * disp * disp * disp + 1.63191655e-03 * disp * disp + 6.14018500e-01 * disp + 2.76527563e+01;
 
         float norm_T = 941.6239;
         float f_left_x = 1266.77728024814;
@@ -508,9 +493,9 @@ void YOLOv8::dispart_calculate(DataInThreads& data, bool is_right) {
         data.x = x;
         data.y = 0.913545 * y + 0.406737 * z;
         data.z = -0.406737 * y + 0.913545 * z;
-        float songmingzhen = std::sqrt(x * x + y * y + z * z);
+        float DisToOrigin = std::sqrt(x * x + y * y + z * z);
 
-        std::cout << "坐标(x，y，z)为：（" << data.x << "，" << data.y << "，" << data.z <<"）。离相机左镜头距离为："<< songmingzhen << std::endl;
+        std::cout << "坐标(x，y，z)为：（" << data.x << "，" << data.y << "，" << data.z <<"）。离相机左镜头距离为："<< DisToOrigin << std::endl;
         // std::cout << "原始(x)为：" << x << "原始(y)为：" << y << "原始(z)为：" << z << std::endl;
         // recorder2.PushToRecord(data.left_obj_x,"left_obj_x");
         // recorder2.PushToRecord(data.right_obj_x,"right_obj_x");
@@ -519,7 +504,7 @@ void YOLOv8::dispart_calculate(DataInThreads& data, bool is_right) {
         recorder2.PushToRecord(data.x,"x");
         recorder2.PushToRecord(data.y,"y");
         recorder2.PushToRecord(data.z,"z");
-        recorder2.PushToRecord(songmingzhen,"离相机左镜头距离");
+        recorder2.PushToRecord(DisToOrigin,"离相机左镜头距离");
         recorder2.PrintToFile();
 
     }

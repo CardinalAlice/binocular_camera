@@ -8,7 +8,7 @@
 #include <pcl-1.13/pcl/pcl_base.h>
 #include <pcl-1.13/pcl/point_types.h>
 #include <frecord.hpp>
-#include <opencv2/cudawarping.hpp>
+// #include <opencv2/cudawarping.hpp>
 
 
 using namespace std;
