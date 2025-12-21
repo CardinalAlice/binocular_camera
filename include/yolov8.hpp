@@ -78,6 +78,9 @@ private:
     //上一帧左右球对象坐标
     int oldleftx, oldlefty, oldrightx, oldrighty;
 
+    //是否不需要裁剪
+    bool not_need_crop;
+
 private:
     nvinfer1::ICudaEngine*       engine  = nullptr;
     nvinfer1::IRuntime*          runtime = nullptr;

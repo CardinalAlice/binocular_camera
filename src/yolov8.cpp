@@ -12,7 +12,7 @@ TensorRT 10.10.0.31.
 #include "NvInferPlugin.h"
 using namespace std;
 
-YOLOv8::YOLOv8(const std::string& engine_file_path) :recorder2("yolo_ball"), oldleftx(0), oldrightx(0), oldlefty(0), oldrighty(0)
+YOLOv8::YOLOv8(const std::string& engine_file_path) :recorder2("yolo_ball"), oldleftx(0), oldrightx(0), oldlefty(0), oldrighty(0), not_need_crop(true)
 {
     // 1) 读取模型文件到内存
     std::ifstream file(engine_file_path, std::ios::binary); //读取engine
@@ -413,7 +413,7 @@ void YOLOv8::dispart_calculate(DataInThreads& data, bool is_right) {
         data.right_ball_objects.clear();
         data.right_obj_x = 0;
         data.right_obj_y = 0;
-        if (oldrightx==0 && oldrighty==0)
+        if ((oldrightx==0 && oldrighty==0)|| not_need_crop)
         {
             this->detect_ball(data.right_corr, data.right_ball_objects);
         }
@@ -444,7 +444,7 @@ void YOLOv8::dispart_calculate(DataInThreads& data, bool is_right) {
         data.left_ball_objects.clear();
         data.left_obj_x = 0;
         data.left_obj_y = 0;
-        if (oldleftx==0 && oldlefty==0)
+        if ((oldleftx==0 && oldlefty==0)|| not_need_crop)
         {
             this->detect_ball(data.left_corr, data.left_ball_objects);
         }
