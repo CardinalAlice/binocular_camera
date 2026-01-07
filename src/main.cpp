@@ -79,7 +79,7 @@ void bi_update(DataInThreads& data)
     mvcamera.frame_update();
     data.left_src = mvcamera.get_frame_l();
     data.right_src = mvcamera.get_frame_r();
-    // get_time(data);
+    get_time(data);
     if (data.left_src.empty() || data.right_src.empty()) {
         std::cout << "[Warning] 2个摄像机未成功连接!!!" << std::endl;
         should_exit = true;
@@ -115,18 +115,18 @@ void bi_recognize(DataInThreads& data)
     // yolov8_left->deal_stereo_roi(data, LEFT);
     // yolov8_right->deal_stereo_roi(data, RIGHT);
     get_time(data);
-     cv::namedWindow("left_yolo", cv::WINDOW_NORMAL);
-     cv::namedWindow("right_yolo", cv::WINDOW_NORMAL);
-     cv::imshow("left_yolo", yolov8_left->res);
-     cv::imshow("right_yolo", yolov8_right->res);
-    cv::waitKey(1);
+    //  cv::namedWindow("left_yolo", cv::WINDOW_NORMAL);
+    //  cv::namedWindow("right_yolo", cv::WINDOW_NORMAL);
+    //  cv::imshow("left_yolo", yolov8_left->res);
+    //  cv::imshow("right_yolo", yolov8_right->res);
+    // cv::waitKey(1);
 }
 
 void bi_depth(DataInThreads& data)
 {
     static uint64_t last_time = 0;
     igevpp->deal_igev(data);
-    get_time(data);
+    // get_time(data);
 
     // if(node && data.z > 100)
     // {

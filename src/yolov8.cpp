@@ -474,9 +474,8 @@ void YOLOv8::dispart_calculate(DataInThreads& data, bool is_right) {
     if (data.right_obj_x && data.left_obj_x) {
 
         float disp = abs (data.left_obj_x - data.right_obj_x);
-        //3阶多项式拟合，补偿视差
-        float disp_corr3 = -1.96088255e-06 * disp * disp * disp + 1.63191655e-03 * disp * disp + 6.14018500e-01 * disp + 2.76527563e+01;
-
+        //5阶多项式拟合，补偿视差
+        float disp_corr = 4.30154357e-12 * pow(disp, 5) - 9.10137786e-09 * pow(disp,4) + 6.87786261e-06 * pow(disp, 3) - 2.19596762e-03 * pow(disp, 2) + 1.32122789e+00 * pow(disp, 1) - 1.52493279e+01 * pow(disp, 0);
         float norm_T = 941.6239;
         float f_left_x = 1266.77728024814;
         float f_left_y = 1267.1275897665;
@@ -487,7 +486,7 @@ void YOLOv8::dispart_calculate(DataInThreads& data, bool is_right) {
         float f_avg = (f_left_x + f_right_x)/2;
 
         // float z = f_avg * norm_T / disp;
-        float z = f_avg * norm_T / disp_corr3;
+        float z = f_avg * norm_T / disp_corr;
         float x =(data.left_obj_x - left_cx) * z / f_left_x;
         float y =(left_cy - data.left_obj_y ) * z / f_left_y;
         data.x = x;
@@ -500,7 +499,7 @@ void YOLOv8::dispart_calculate(DataInThreads& data, bool is_right) {
         // recorder2.PushToRecord(data.left_obj_x,"left_obj_x");
         // recorder2.PushToRecord(data.right_obj_x,"right_obj_x");
         recorder2.PushToRecord(disp,"原始disp");
-        recorder2.PushToRecord(disp_corr3,"补偿disp_corr3");
+        recorder2.PushToRecord(disp_corr,"补偿disp_corr");
         recorder2.PushToRecord(data.x,"x");
         recorder2.PushToRecord(data.y,"y");
         recorder2.PushToRecord(data.z,"z");
