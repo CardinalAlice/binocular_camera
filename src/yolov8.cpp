@@ -11,6 +11,7 @@ TensorRT 10.10.0.31.
 // TensorRT Plugin
 #include "NvInferPlugin.h"
 using namespace std;
+FILE* pipe666 = popen("../addpoint.py", "w");
 
 YOLOv8::YOLOv8(const std::string& engine_file_path) :recorder2("yolo_ball"), oldleftx(0), oldrightx(0), oldlefty(0), oldrighty(0), not_need_crop(true)
 {
@@ -493,6 +494,10 @@ void YOLOv8::dispart_calculate(DataInThreads& data, bool is_right) {
         data.y = 0.913545 * y + 0.406737 * z;
         data.z = -0.406737 * y + 0.913545 * z;
         float DisToOrigin = std::sqrt(x * x + y * y + z * z);
+
+        //实时图像显示
+        fprintf(pipe666, "%.3f %.3f %.3f\n", x, y, z);
+        fflush(pipe666);  // 立即发送
 
         std::cout << "坐标(x，y，z)为：（" << data.x << "，" << data.y << "，" << data.z <<"）。离相机左镜头距离为："<< DisToOrigin << std::endl;
         // std::cout << "原始(x)为：" << x << "原始(y)为：" << y << "原始(z)为：" << z << std::endl;

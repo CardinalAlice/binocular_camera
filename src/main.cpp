@@ -15,18 +15,19 @@
 #include <mutex>
 #include <thread>
 #include <string>
+#include <cstdio>
+#include <cstdlib>
 #include <termios.h>
 #include <unistd.h>
 #include <cuda_runtime_api.h>
 // #include "rclcpp/rclcpp.hpp"
 #include <opencv4/opencv2/opencv.hpp>
-
+#include "yolov8.hpp"
 #include "actCamera.hpp"
 #include "depth_calculating.hpp"
 #include "igevpp_engine.hpp"
 #include "keyboard.hpp"
 // #include "node.hpp"
-#include "yolov8.hpp"
 #include "frecord.hpp"
 #include "autoThread.hpp"
 
@@ -53,7 +54,6 @@ ThreadChannel<DataInThreads> preprocess_recognize;
 ThreadChannel<DataInThreads> recognize_depth;
 // std::shared_ptr<BinocularCameraNode> node;
 
-//信号处理函数
 void sigint_handler(int signum)
 {
     std::cout << "Received SIGINT signal (" << signum << ")" << std::endl;
@@ -161,6 +161,9 @@ int main(int argc, char* argv[])
     // yolov8_l515 = new YOLOv8(engine_file_path);
     // yolov8_l515->make_pipe(true);
 
+    if (!pipe666) {
+        std::cerr << "Failed to open pipe to Python script" << std::endl;
+    }
     {
         // Timer timer(std::chrono::milliseconds(1000), get_fps);
         // timer.start();
@@ -185,6 +188,11 @@ int main(int argc, char* argv[])
     // delete yolov8_l515;
     // delete igevpp;
     cv::destroyAllWindows();
+    // 发送退出命令
+    fprintf(pipe666, "STOP\n");
+    fflush(pipe666);
+    // 关闭管道
+    pclose(pipe666);
 
     //关闭ROS2
     // rclcpp::shutdown();
