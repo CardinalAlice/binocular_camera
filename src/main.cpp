@@ -45,14 +45,23 @@ DepthCal depth_cal;
 YOLOv8 *yolov8_left;
 YOLOv8 *yolov8_right;
 // YOLOv8 *yolov8_l515;
-IGEV *igevpp;
+// IGEV *igevpp;
 KeyboardHandler keyboard;
 cv::TickMeter tk;
 
 ThreadChannel<DataInThreads> update_preprocess;
 ThreadChannel<DataInThreads> preprocess_recognize;
 ThreadChannel<DataInThreads> recognize_depth;
+ThreadChannel<DataInThreads> publishwithROS;
 // std::shared_ptr<BinocularCameraNode> node;
+
+struct prevData{
+    uint64_t timestamp;
+    float x;
+    float y;
+    float z;
+};
+prevData prev_data = {0, 0 , 0, 0};
 
 void sigint_handler(int signum)
 {
@@ -62,6 +71,7 @@ void sigint_handler(int signum)
     update_preprocess.cond.notify_all();
     preprocess_recognize.cond.notify_all();
     recognize_depth.cond.notify_all();
+    publishwithROS.cond.notify_all();
 }
 
 void get_time(DataInThreads& data)
@@ -79,7 +89,10 @@ void bi_update(DataInThreads& data)
     mvcamera.frame_update();
     data.left_src = mvcamera.get_frame_l();
     data.right_src = mvcamera.get_frame_r();
-    get_time(data);
+    data.left_timestamp = mvcamera.timestamps[0];
+    data.right_timestamp = mvcamera.timestamps[1];
+    // std::cout << "Update: " << "(" << data.left_timestamp << "," << data.right_timestamp << ")" << std::endl;
+    // get_time(data);
     if (data.left_src.empty() || data.right_src.empty()) {
         std::cout << "[Warning] 2个摄像机未成功连接!!!" << std::endl;
         should_exit = true;
@@ -95,6 +108,7 @@ void bi_preprocess(DataInThreads& data)
     depth_cal.stereo_correction(data.left_src,data.right_src);
     data.left_corr = depth_cal.get_rectifyImageL();
     data.right_corr = depth_cal.get_rectifyImageR();
+    // std::cout << "Preprocess:" << "(" << data.left_timestamp << "," << data.right_timestamp << ")" << std::endl;
     // if (!data.left_corr.empty() && !data.right_corr.empty()) {
     //     cv::namedWindow("left_corr", cv::WINDOW_NORMAL);
     //     cv::namedWindow("right_corr", cv::WINDOW_NORMAL);
@@ -112,9 +126,10 @@ void bi_recognize(DataInThreads& data)
 {
     yolov8_left->dispart_calculate(data, LEFT);
     yolov8_right->dispart_calculate(data, RIGHT);
+    // std::cout << "Recognize:" << "(" << data.left_timestamp << "," << data.right_timestamp << ")" << std::endl;
     // yolov8_left->deal_stereo_roi(data, LEFT);
     // yolov8_right->deal_stereo_roi(data, RIGHT);
-    get_time(data);
+    // get_time(data);
     //  cv::namedWindow("left_yolo", cv::WINDOW_NORMAL);
     //  cv::namedWindow("right_yolo", cv::WINDOW_NORMAL);
     //  cv::imshow("left_yolo", yolov8_left->res);
@@ -122,25 +137,19 @@ void bi_recognize(DataInThreads& data)
     // cv::waitKey(1);
 }
 
-void bi_depth(DataInThreads& data)
-{
-    static uint64_t last_time = 0;
-    igevpp->deal_igev(data);
-    // get_time(data);
+void bi_publish(DataInThreads& data) {
+    std::cout << "Publish:" << "(" << prev_data.timestamp << "," << data.left_timestamp << "," << data.right_timestamp << ")" << std::endl;
+    std::cout << "Publish_XYZ:" << "(" << data.x << "," << data.y << "," << data.z << ")" << std::endl;
+    float v_x = (data.x - prev_data.x) / (data.left_timestamp - prev_data.timestamp);
+    float v_y = (data.y - prev_data.y) / (data.left_timestamp - prev_data.timestamp);
+    float v_z = (data.z - prev_data.z) / (data.left_timestamp - prev_data.timestamp);
+    std::cout << "Publish_VxVyVz:" << "(" << v_x << "," << v_y << "," << v_z << ")" << std::endl;
+    prev_data.timestamp = data.left_timestamp;
+    prev_data.x = data.x;
+    prev_data.y = data.y;
+    prev_data.z = data.z;
 
-    // if(node && data.z > 100)
-    // {
-    //     uint64_t current_time = data.timestamps.back();
-    //     if(last_time > 0)
-    //     {
-    //         double time_diff = (current_time - last_time) / 1e3;
-    //         double one_deal_time = (data.timestamps.back() - data.timestamps.front()) / 1e3;
-    //         // cout << "time_diff: " << time_diff << endl;
-    //         // cout << "单帧处理时间： " << one_deal_time << endl;
-    //     }
-    //     last_time = current_time;
-    //     node->publish_ball_info(data.x, data.y, data.z);
-    // }
+    // node->publish_ball_info((data.left_timestamp + data.right_timestamp) / 2, data.x, data.y, data.z, 0, 0, 0);
 }
 
 int main(int argc, char* argv[])
@@ -151,7 +160,7 @@ int main(int argc, char* argv[])
     cudaSetDevice(0);
 
     const std::string modelPathDepth = "/home/pswaction/Action/CameraCode/binocular_camera/modejson/rt_model_simplified.engine";
-    const std::string engine_file_path{"/home/pswaction/Action/CameraCode/binocular_camera/modejson/real_ball.engine"};
+    const std::string engine_file_path{"/home/pswaction/Action/CameraCode/binocular_camera/modejson/v11s_2617_fp16.engine"};
     // igevpp = new IGEV(modelPathDepth);
     // igevpp->make_pipe(true);
     yolov8_left = new YOLOv8(engine_file_path);
@@ -161,15 +170,16 @@ int main(int argc, char* argv[])
     // yolov8_l515 = new YOLOv8(engine_file_path);
     // yolov8_l515->make_pipe(true);
 
-    if (!pipe666) {
-        std::cerr << "Failed to open pipe to Python script" << std::endl;
-    }
+    // if (!pipe666) {
+        // std::cerr << "Failed to open pipe to Python script" << std::endl;
+    // }
     {
         // Timer timer(std::chrono::milliseconds(1000), get_fps);
         // timer.start();
         AutoThread<DataInThreads> update_thread(nullptr, &update_preprocess, bi_update, should_exit);
         AutoThread<DataInThreads> preprocess_thread(&update_preprocess, &preprocess_recognize, bi_preprocess, should_exit);
         AutoThread<DataInThreads> recognize_thread(&preprocess_recognize, nullptr, bi_recognize, should_exit);
+        // AutoThread<DataInThreads> publish_thread(&publishwithROS, nullptr, bi_publish, should_exit);
 
 
         // AutoThread<DataInThreads> update_thread(nullptr, &update_preprocess, bi_update, should_exit);
@@ -189,10 +199,10 @@ int main(int argc, char* argv[])
     // delete igevpp;
     cv::destroyAllWindows();
     // 发送退出命令
-    fprintf(pipe666, "STOP\n");
-    fflush(pipe666);
+    // fprintf(pipe666, "STOP\n");
+    // fflush(pipe666);
     // 关闭管道
-    pclose(pipe666);
+    // pclose(pipe666);
 
     //关闭ROS2
     // rclcpp::shutdown();

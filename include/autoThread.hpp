@@ -85,7 +85,15 @@ private:
             {
                 std::cerr << e.what() << '\n';
             }
-            
+            // if (input_channel_ != nullptr && output_channel_ == nullptr) {
+            //     std::unique_lock<std::mutex> lock(input_channel_->mutex);
+            //     if (input_channel_->queue.size() >= 2) {
+            //         input_channel_->queue.resize(2);
+            //         input_channel_->queue.pop_back();
+            //     }
+            //     input_channel_->queue.push_back(std::move(data));
+            // }
+
             if(output_channel_ != nullptr)
             {
                 std::unique_lock<std::mutex> lock(output_channel_->mutex);

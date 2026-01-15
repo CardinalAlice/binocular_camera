@@ -163,7 +163,7 @@ void MindVision::frame_update(){
     	int getFailCode = CameraGetImageBuffer(hCamera[i],&sFrameInfo[i],&pbyBuffer[i],1000);
         if(getFailCode == CAMERA_STATUS_SUCCESS){
 		    // 将获得的相机原始输出图像数据进行处理，叠加饱和度、颜色增益和校正、降噪等处理效果
-            // get_time(i);
+            get_time(i);
             fps_count += 0.5;
             // tk.reset();
 		    // tk.start();

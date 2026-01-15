@@ -90,6 +90,6 @@ private:
     Recorder recorder2;
 };
 
-extern FILE* pipe666;
+// extern FILE* pipe666;
 //信号处理函数
 #endif  // DETECT_NORMAL_YOLOV8_HPP
