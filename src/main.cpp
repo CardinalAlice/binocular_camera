@@ -91,8 +91,8 @@ void bi_update(DataInThreads& data)
     mvcamera.frame_update();
     data.left_src = mvcamera.get_frame_l();
     data.right_src = mvcamera.get_frame_r();
-    data.left_timestamp = mvcamera.timestamps[0] / 1000;
-    data.right_timestamp = mvcamera.timestamps[1] / 1000;
+    data.left_timestamp = mvcamera.timestamps[0];
+    data.right_timestamp = mvcamera.timestamps[1];
     // std::cout << "Update: " << "(" << data.left_timestamp << "," << data.right_timestamp << ")" << std::endl;
     // get_time(data);
     if (data.left_src.empty() || data.right_src.empty()) {
