@@ -362,7 +362,7 @@ void IGEV::deal_igev(DataInThreads& data)
             recorder1.PushToRecord(data.x,"x");
             recorder1.PushToRecord(data.y,"y");
             recorder1.PushToRecord(data.z,"z");
-            recorder1.PushToRecord(fps_get,"fps");
+            // recorder1.PushToRecord(fps_get,"fps");
             recorder1.PrintToFile();
         }
     }
