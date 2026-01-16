@@ -91,8 +91,8 @@ void bi_update(DataInThreads& data)
     mvcamera.frame_update();
     data.left_src = mvcamera.get_frame_l();
     data.right_src = mvcamera.get_frame_r();
-    data.left_timestamp = mvcamera.timestamps[0];
-    data.right_timestamp = mvcamera.timestamps[1];
+    data.left_timestamp = mvcamera.timestamps[0] / 1000;
+    data.right_timestamp = mvcamera.timestamps[1] / 1000;
     // std::cout << "Update: " << "(" << data.left_timestamp << "," << data.right_timestamp << ")" << std::endl;
     // get_time(data);
     if (data.left_src.empty() || data.right_src.empty()) {
@@ -140,24 +140,37 @@ void bi_recognize(DataInThreads& data)
 }
 
 void bi_publish(DataInThreads& data) {
-    std::cout << "Publish:" << "(" << prev_data.timestamp << "," << data.left_timestamp << "," << data.right_timestamp << ")" << std::endl;
-    std::cout << "Publish_XYZ:" << "(" << data.x << "," << data.y << "," << data.z << ")" << std::endl;
-    float v_x = (data.x - prev_data.x) / (data.left_timestamp - prev_data.timestamp);
-    float v_y = (data.y - prev_data.y) / (data.left_timestamp - prev_data.timestamp);
-    float v_z = (data.z - prev_data.z) / (data.left_timestamp - prev_data.timestamp);
-    std::cout << "Publish_VxVyVz:" << "(" << v_x << "," << v_y << "," << v_z << ")" << std::endl;
-    prev_data.timestamp = data.left_timestamp;
-    prev_data.x = data.x;
-    prev_data.y = data.y;
-    prev_data.z = data.z;
-    recorder6.PushToRecord(data.left_timestamp,"timestamp");
-    recorder6.PushToRecord(data.x,"x");
-    recorder6.PushToRecord(data.y,"y");
-    recorder6.PushToRecord(data.z,"z");
-    recorder6.PushToRecord(v_x,"vx");
-    recorder6.PushToRecord(v_y,"vy");
-    recorder6.PushToRecord(v_z,"vz");
-    recorder6.PrintToFile();
+    if (data.z > 0) {
+        std::cout << "Publish:" << "(" << prev_data.timestamp << "," << data.left_timestamp << "," << data.right_timestamp
+            << ")" << std::endl;
+        // std::cout << "Publish_XYZ:" << "(" << data.x << "," << data.y << "," << data.z << ")" << std::endl;
+        float v_x = (data.x - prev_data.x) / (data.left_timestamp - prev_data.timestamp);
+        float v_y = (data.y - prev_data.y) / (data.left_timestamp - prev_data.timestamp);
+        float v_z = (data.z - prev_data.z) / (data.left_timestamp - prev_data.timestamp);
+        std::cout << "Publish_VxVyVz:" << "(" << v_x << "," << v_y << "," << v_z << ")" << std::endl;
+        prev_data.timestamp = data.left_timestamp;
+        prev_data.x = data.x;
+        prev_data.y = data.y;
+        prev_data.z = data.z;
+        recorder6.PushToRecord(data.left_timestamp,"timestamp");
+        recorder6.PushToRecord(data.x,"x");
+        recorder6.PushToRecord(data.y,"y");
+        recorder6.PushToRecord(data.z,"z");
+        recorder6.PushToRecord(v_x,"vx");
+        recorder6.PushToRecord(v_y,"vy");
+        recorder6.PushToRecord(v_z,"vz");
+        recorder6.PrintToFile();
+    }
+    else {
+        recorder6.PushToRecord(data.left_timestamp,"timestamp");
+        recorder6.PushToRecord(data.x,"x");
+        recorder6.PushToRecord(data.y,"y");
+        recorder6.PushToRecord(data.z,"z");
+        recorder6.PushToRecord(-1,"vx");
+        recorder6.PushToRecord(-1,"vy");
+        recorder6.PushToRecord(-1,"vz");
+        recorder6.PrintToFile();
+    }
 
     // node->publish_ball_info((data.left_timestamp + data.right_timestamp) / 2, data.x, data.y, data.z, 0, 0, 0);
 }
@@ -188,8 +201,8 @@ int main(int argc, char* argv[])
         // timer.start();
         AutoThread<DataInThreads> update_thread(nullptr, &update_preprocess, bi_update, should_exit);
         AutoThread<DataInThreads> preprocess_thread(&update_preprocess, &preprocess_recognize, bi_preprocess, should_exit);
-        AutoThread<DataInThreads> recognize_thread(&preprocess_recognize, nullptr, bi_recognize, should_exit);
-        // AutoThread<DataInThreads> publish_thread(&publishwithROS, nullptr, bi_publish, should_exit);
+        AutoThread<DataInThreads> recognize_thread(&preprocess_recognize, &publishwithROS, bi_recognize, should_exit);
+        AutoThread<DataInThreads> publish_thread(&publishwithROS, nullptr, bi_publish, should_exit);
 
 
         // AutoThread<DataInThreads> update_thread(nullptr, &update_preprocess, bi_update, should_exit);
