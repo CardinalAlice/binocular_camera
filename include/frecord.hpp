@@ -54,7 +54,7 @@ class Recorder
 {
   private:
     std::shared_ptr<frecord> recordFile;                                    //指向输出文件类的指针
-    std::map<std::string, std::variant<float, bool, int, uint32_t>> dataRecordMap;//存储数据的map,std::variant<float, bool, int, uint32_t>是高级联合体
+    std::map<std::string, std::variant<float, bool, int, uint32_t, uint64_t>> dataRecordMap;//存储数据的map,std::variant<float, bool, int, uint32_t>是高级联合体
     std::shared_ptr<std::vector<std::string>> dataOrderVector;              //存储数据的顺序
   public:
     Recorder(std::string dataName);
@@ -67,7 +67,7 @@ template <typename T>
 void Recorder::PushToRecord(T data, std::string dataName)
 {
   //DebugRecordData tempData;
-  std::variant<float, bool, int, uint32_t> tempData;
+  std::variant<float, bool, int, uint32_t, uint64_t> tempData;
   //根据数据类型存入数据
   if(std::is_same<T, float>::value || std::is_same<T, double>::value)
   {
@@ -81,12 +81,16 @@ void Recorder::PushToRecord(T data, std::string dataName)
   {
     tempData = (int)data;
   }
-  else if(std::is_same<T, uint32_t>::value || std::is_same<T, uint64_t>::value || std::is_same<T, uint16_t>::value || std::is_same<T, uint8_t>::value)
+  else if(std::is_same<T, uint32_t>::value || std::is_same<T, uint16_t>::value || std::is_same<T, uint8_t>::value)
   {
     tempData = (unsigned int)data;
   }
+  else if( std::is_same<T, uint64_t>::value )
+  {
+    tempData = data;
+  }
 
-  std::map<std::string, std::variant<float, bool, int, uint32_t>>::iterator it = dataRecordMap.find(dataName);
+  std::map<std::string, std::variant<float, bool, int, uint32_t, uint64_t>>::iterator it = dataRecordMap.find(dataName);
 
   //检查是否已经有同名的数据
   if(it != dataRecordMap.end())

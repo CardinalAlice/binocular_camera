@@ -112,7 +112,7 @@ void Recorder::PrintToFile()
     for (auto it = dataOrderVector->begin(); it != dataOrderVector->end(); it++) 
     {
       const std::string &key = *it;
-      const std::variant<float, bool, int, uint32_t> &record = dataRecordMap[key];
+      const std::variant<float, bool, int, uint32_t, uint64_t> &record = dataRecordMap[key];
 
       //访问dataValue，并根据类型输出
       this->recordFile->recordfile << "\t|" << key << "|\t";
