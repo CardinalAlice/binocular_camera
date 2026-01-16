@@ -67,7 +67,7 @@ private:
     -0.0125976161830705, 0.99990190081153, -0.0061228114451902,
     0.0061754088641815, 0.0062009807160803, 0.999961705348519);
 
-    Recorder recorder3;
+    // Recorder recorder3;
     const double ball_diameter = 210; // 球的直径，单位mm
     const int imageWidth = 1920; // 原始图像的宽
     const int imageHeight = 1200; // 原始图像的高

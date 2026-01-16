@@ -2,7 +2,8 @@
 #include <opencv2/imgproc.hpp>
 #include </home/pswaction/opencv/opencv_contrib/modules/ximgproc/include/opencv2/ximgproc.hpp>
 
-DepthCal::DepthCal():point_cloud(new PointCloud<pcl::PointXYZ>),recorder3("校正帧率")
+DepthCal::DepthCal():point_cloud(new PointCloud<pcl::PointXYZ>)
+// ,recorder3("校正帧率")
 {
     calculate_remapping_matrix(imageSize);
     // cu_mapLx = ::cv::cuda::GpuMat(mapLx);

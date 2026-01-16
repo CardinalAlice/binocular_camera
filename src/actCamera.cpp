@@ -1,6 +1,7 @@
 #include "actCamera.hpp"
 
-MindVision::MindVision():iStatus(-1),recorder4("采集帧率")
+MindVision::MindVision():iStatus(-1)
+// ,recorder4("采集帧率")
 {
     total_frame = vector(CAMERA_NUM, 0);
     capture_frame = vector(CAMERA_NUM, 0);

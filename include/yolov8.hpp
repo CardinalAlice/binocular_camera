@@ -87,7 +87,7 @@ private:
     nvinfer1::IExecutionContext* context = nullptr;
     cudaStream_t                 stream  = nullptr;
     Logger                       gLogger{nvinfer1::ILogger::Severity::kERROR};
-    Recorder recorder2;
+    // Recorder recorder2;
 };
 
 // extern FILE* pipe666;

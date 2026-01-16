@@ -63,6 +63,8 @@ struct prevData{
 };
 prevData prev_data = {0, 0 , 0, 0};
 
+Recorder recorder6("ball_speed");
+
 void sigint_handler(int signum)
 {
     std::cout << "Received SIGINT signal (" << signum << ")" << std::endl;
@@ -148,6 +150,14 @@ void bi_publish(DataInThreads& data) {
     prev_data.x = data.x;
     prev_data.y = data.y;
     prev_data.z = data.z;
+    recorder6.PushToRecord(data.left_timestamp,"timestamp");
+    recorder6.PushToRecord(data.x,"x");
+    recorder6.PushToRecord(data.y,"y");
+    recorder6.PushToRecord(data.z,"z");
+    recorder6.PushToRecord(v_x,"vx");
+    recorder6.PushToRecord(v_y,"vy");
+    recorder6.PushToRecord(v_z,"vz");
+    recorder6.PrintToFile();
 
     // node->publish_ball_info((data.left_timestamp + data.right_timestamp) / 2, data.x, data.y, data.z, 0, 0, 0);
 }
