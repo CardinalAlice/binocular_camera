@@ -36,8 +36,8 @@
 using namespace std;
         
 atomic<bool> should_exit(false);
-int fps_get=0;
-std::mutex fpsmtx;
+// int fps_get=0;
+// std::mutex fpsmtx;
 
 MindVision mvcamera;
 // ActL515 l515_camera;
@@ -147,6 +147,7 @@ void bi_publish(DataInThreads& data) {
         float v_x = (data.x - prev_data.x) / (data.left_timestamp - prev_data.timestamp);
         float v_y = (data.y - prev_data.y) / (data.left_timestamp - prev_data.timestamp);
         float v_z = (data.z - prev_data.z) / (data.left_timestamp - prev_data.timestamp);
+        int fake_fps = 1000 / ( data.left_timestamp - prev_data.timestamp ) ;
         std::cout << "Publish_VxVyVz:" << "(" << v_x << "," << v_y << "," << v_z << ")" << std::endl;
         prev_data.timestamp = data.left_timestamp;
         prev_data.x = data.x;
@@ -159,6 +160,7 @@ void bi_publish(DataInThreads& data) {
         recorder6.PushToRecord(v_x,"vx");
         recorder6.PushToRecord(v_y,"vy");
         recorder6.PushToRecord(v_z,"vz");
+        recorder6.PushToRecord(fake_fps,"假装帧率");
         recorder6.PrintToFile();
     }
     else {
