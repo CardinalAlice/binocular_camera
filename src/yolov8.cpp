@@ -13,7 +13,7 @@ TensorRT 10.10.0.31.
 using namespace std;
 // FILE* pipe666 = popen("../addpoint.py", "w");
 
-YOLOv8::YOLOv8(const std::string& engine_file_path) :oldleftx(0), oldrightx(0), oldlefty(0), oldrighty(0), not_need_crop(false)
+YOLOv8::YOLOv8(const std::string& engine_file_path) :not_need_crop(false),count_limit(1)
 //,recorder2("yolo_ball"),
 {
     // 1) 读取模型文件到内存
@@ -431,6 +431,12 @@ void YOLOv8::dispart_calculate(DataInThreads& data, bool is_right) {
             data.right_obj_y =  rrf.y + rrf.height / 2 + manbo.dh;
             oldrightx = static_cast<int>(data.right_obj_x);
             oldrighty = static_cast<int>(data.right_obj_y);
+            right_empty_count =0;
+        }
+        else if (right_empty_count != count_limit) {
+            data.right_obj_x = oldrightx;
+            data.right_obj_y = oldrighty;
+            right_empty_count += 1;
         }
         else {
             oldrightx = 0;
@@ -463,6 +469,12 @@ void YOLOv8::dispart_calculate(DataInThreads& data, bool is_right) {
             data.left_obj_y =  rlf.y + rlf.height / 2 + manbo.dh;
             oldleftx = static_cast<int>(data.left_obj_x);
             oldlefty = static_cast<int>(data.left_obj_y);
+            left_empty_count =0;
+        }
+        else if (left_empty_count != count_limit) {
+            data.left_obj_x = oldleftx;
+            data.left_obj_y = oldlefty;
+            left_empty_count += 1;
         }
         else {
             oldleftx = 0;

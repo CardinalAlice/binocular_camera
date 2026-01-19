@@ -76,10 +76,19 @@ private:
     PreParam pparam;
 
     //上一帧左右球对象坐标
-    int oldleftx, oldlefty, oldrightx, oldrighty;
+    int oldleftx = 0,
+    oldlefty = 0,
+    oldrightx = 0,
+    oldrighty = 0;
 
     //是否不需要裁剪
     bool not_need_crop;
+
+    //空帧忽略计数器
+    int left_empty_count = 0,
+    right_empty_count = 0;
+    //空帧忽略阈值
+    int count_limit;
 
 private:
     nvinfer1::ICudaEngine*       engine  = nullptr;
