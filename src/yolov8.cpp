@@ -295,21 +295,27 @@ void YOLOv8::infer()
     CHECK(cudaStreamSynchronize(this->stream));
 }
 
-// 将推理输出进行解析 + NMS (preprocess)
-void YOLOv8::preprocess(std::vector<cv::Rect>& bboxes, 
-                        std::vector<float>& scores, 
-                        std::vector<int>& labels, 
-                        std::vector<int>& indices,
-                        float score_thres, 
-                        float iou_thres, 
-                        int topk, 
-                        int num_labels)
+void YOLOv8::detect_ball(const cv::Mat& image,std::vector<Object>& detected_balls)
 {
-    // 这里假设输出只有一个, 维度 [1, c, n] => c=nx(4+num_classes), n=? 
+   this->ball.clear();
+   this->copy_from_Mat(image, this->size);
+   this->infer();
+   this->postprocess_ball();
+   detected_balls = this->ball;
+   this->draw_ball(image, this->ball);
+}
+
+void YOLOv8::postprocess_ball(float score_thres, int num_labels)
+{
+   std::vector<cv::Rect> bboxes;
+   std::vector<float> scores;
+   std::vector<int> labels;
+
+    // 这里假设输出只有一个, 维度 [1, c, n] => c=nx(4+num_classes), n=?
     // 也有的模型 c=n, n=(4+ num_classes), 就要自己调试看
 
     // (1) 获取输出的维度
-    auto num_channels = this->output_bindings[0].dims.d[1]; 
+    auto num_channels = this->output_bindings[0].dims.d[1];
     auto num_anchors  = this->output_bindings[0].dims.d[2];
 
     // (2) 取 letterbox 的参数
@@ -356,41 +362,16 @@ void YOLOv8::preprocess(std::vector<cv::Rect>& bboxes,
         labels.push_back(label);
         scores.push_back(score);
     }
-
-    // (5) NMS
-    cv::dnn::NMSBoxes(bboxes, scores, score_thres, iou_thres, indices);
-}
-
-void YOLOv8::detect_ball(const cv::Mat& image,std::vector<Object>& detected_balls)
-{
-   this->ball.clear();
-   this->copy_from_Mat(image, this->size);
-   this->infer();
-   this->postprocess_ball();
-   detected_balls = this->ball;
-   this->draw_ball(image, this->ball);
-}
-
-void YOLOv8::postprocess_ball(float score_thres, float iou_thres, int topk, int num_labels)
-{
-   std::vector<cv::Rect> bboxes;
-   std::vector<float> scores;
-   std::vector<int> labels;
-   std::vector<int> indices;
-   this->preprocess(bboxes, scores, labels, indices, score_thres, iou_thres, topk, num_labels);
-   int cnt = 0;
-   for (auto& i : indices)
-   {
-        if(cnt >= topk) break;
-        
-        Object obj;
-        obj.rect  = bboxes[i];
-        obj.prob  = scores[i];
-        obj.label = labels[i];
-        objs.push_back(obj);
-        this->ball.push_back(obj);
-        cnt += 1;
+    // (5) 取置信度最高
+    Object obj;
+    if (bboxes.size() > 0 && labels.size() > 0 && scores.size() > 0) {
+        auto maxScoreIt = std::max_element(scores.begin(), scores.end());
+        int maxScoreIndex = static_cast<int>(std::distance(scores.begin(), maxScoreIt));
+        obj.rect  = bboxes[maxScoreIndex];
+        obj.prob  = scores[maxScoreIndex];
+        obj.label = labels[maxScoreIndex];
    }
+    this->ball.push_back(obj);
 }
 
 void YOLOv8::draw_ball(const cv::Mat& image, std::vector<Object>& ball)

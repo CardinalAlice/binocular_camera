@@ -43,8 +43,7 @@ private:
     void infer();
     void copy_from_Mat(const cv::Mat& image, cv::Size& size);
     void letterbox(const cv::Mat& image, cv::Mat& out, cv::Size& size);
-    void preprocess(vector<cv::Rect>& bboxes, vector<float>& scores, vector<int>& labels, vector<int>& indices, float score_thres, float iou_thres, int topk, int num_labels); //预处理
-    void postprocess_ball(float score_thres = 0.70f, float iou_thres = 0.65f, int topk = 100, int num_labels = 1); //识别处理
+    void postprocess_ball(float score_thres = 0.70f, int num_labels = 1); //识别处理
     void draw_ball(const cv::Mat& image, std::vector<Object>& ball); //画框
     HAJIMI crop_and_roi(const cv::Mat& image, cv::Mat& out, bool is_right);//裁剪
 

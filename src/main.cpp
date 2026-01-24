@@ -164,14 +164,14 @@ void bi_publish(DataInThreads& data) {
         recorder6.PrintToFile();
     }
     else {
-        recorder6.PushToRecord(data.left_timestamp,"timestamp");
-        recorder6.PushToRecord(data.x,"x");
-        recorder6.PushToRecord(data.y,"y");
-        recorder6.PushToRecord(data.z,"z");
-        recorder6.PushToRecord(-1,"vx");
-        recorder6.PushToRecord(-1,"vy");
-        recorder6.PushToRecord(-1,"vz");
-        recorder6.PrintToFile();
+        // recorder6.PushToRecord(data.left_timestamp,"timestamp");
+        // recorder6.PushToRecord(data.x,"x");
+        // recorder6.PushToRecord(data.y,"y");
+        // recorder6.PushToRecord(data.z,"z");
+        // recorder6.PushToRecord(-1,"vx");
+        // recorder6.PushToRecord(-1,"vy");
+        // recorder6.PushToRecord(-1,"vz");
+        // recorder6.PrintToFile();
     }
 
     // node->publish_ball_info((data.left_timestamp + data.right_timestamp) / 2, data.x, data.y, data.z, 0, 0, 0);
