@@ -28,7 +28,7 @@ public:
     bool calculateLatestFPS(int& fps, uint64_t t);
 
     void printRecorder(uint64_t timestamp, float x, float y, float z, float vx, float vy, float vz, int fps);
-    bool calculatevel(float& vel_x, float& vel_y, float& vel_z);
+    bool calculateVel(float& vel_x, float& vel_y, float& vel_z);
     bool calculateEmptydata(float& x, float& y, float& z, uint64_t t);
 
     // 清除所有数据

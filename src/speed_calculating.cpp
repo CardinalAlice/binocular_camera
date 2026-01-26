@@ -4,8 +4,6 @@
 
 #include "speed_calculating.hpp"
 
-#include "depth_calculating.hpp"
-
 RateCalculator:: RateCalculator():recorder6("ball_speed"){;}
 RateCalculator:: ~RateCalculator()
 {
@@ -108,9 +106,9 @@ bool RateCalculator:: calculateLatestFPS(int& fps, uint64_t t) {
     return true;
 }
 
-bool RateCalculator:: calculatevel(float& vel_x, float& vel_y, float& vel_z)
+bool RateCalculator:: calculateVel(float& vel_x, float& vel_y, float& vel_z)
 {
-    float sum_vx, sum_vy, sum_vz;
+    float sum_vx = 0, sum_vy = 0, sum_vz = 0;
     if (this->velocityBuffer.empty())
     {
         return false;
@@ -134,7 +132,7 @@ bool RateCalculator:: calculateEmptydata(float& x, float& y, float& z, uint64_t 
     uint64_t dt = t - it->t;
     this->empty_count++;
     calculateAllRates();
-    calculatevel(rate_x, rate_y, rate_z);
+    calculateVel(rate_x, rate_y, rate_z);
     x = it->x + rate_x * dt;
     y = it->y + rate_y * dt;
     z = it->z + rate_z * dt;
