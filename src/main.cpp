@@ -148,7 +148,7 @@ void bi_publish(DataInThreads& data) {
         // std::cout << "Publish_XYZ:" << "(" << data.x << "," << data.y << "," << data.z << ")" << std::endl;
         calculator.addData(data.x, data.y, data.z, data.left_timestamp);
         calculator.calculateLatestRate(v_x,v_y,v_z);
-        std::cout << "Publish_VxVyVz:" << "(" << v_x << "," << v_y << "," << v_z << ")" << std::endl;
+        // std::cout << "Publish_VxVyVz:" << "(" << v_x << "," << v_y << "," << v_z << ")" << std::endl;
         calculator.printRecorder(data.left_timestamp, data.x, data.y, data.z, v_x, v_y, v_z, fake_fps);
         if (1000<data.z&&data.z<1500)
             calculator.Compensation_flag = true;
@@ -156,12 +156,10 @@ void bi_publish(DataInThreads& data) {
             calculator.Compensation_flag = false;
     }
     else if (calculator.Compensation_flag&&calculator.empty_count<calculator.empty_limit) {
-        calculator.calculateAllRates();
         calculator.calculateEmptydata(data.x, data.y, data.z, data.left_timestamp);
         calculator.addData(data.x, data.y, data.z, data.left_timestamp);
         calculator.calculateLatestRate(v_x,v_y,v_z);
         calculator.printRecorder(data.left_timestamp, data.x, data.y, data.z, v_x, v_y, v_z, fake_fps);
-        calculator.empty_count++;
     }
     else {
         fake_fps = 0;

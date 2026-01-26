@@ -131,7 +131,7 @@ bool RateCalculator:: calculateEmptydata(float& x, float& y, float& z, uint64_t 
     float rate_x, rate_y, rate_z;
     auto it = this->dataBuffer.end();
     it--;
-    uint64_t dt = it->t - t;
+    uint64_t dt = t - it->t;
     this->empty_count++;
     calculateAllRates();
     calculatevel(rate_x, rate_y, rate_z);
