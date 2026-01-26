@@ -30,6 +30,7 @@
 // #include "node.hpp"
 #include "frecord.hpp"
 #include "autoThread.hpp"
+#include "speed_calculating.hpp"
 
 #define GET_TIME
 
@@ -48,6 +49,7 @@ YOLOv8 *yolov8_right;
 // IGEV *igevpp;
 KeyboardHandler keyboard;
 cv::TickMeter tk;
+RateCalculator calculator;
 
 ThreadChannel<DataInThreads> update_preprocess;
 ThreadChannel<DataInThreads> preprocess_recognize;
@@ -62,8 +64,6 @@ struct prevData{
     float z;
 };
 prevData prev_data = {0, 0 , 0, 0};
-
-Recorder recorder6("ball_speed");
 
 void sigint_handler(int signum)
 {
@@ -140,41 +140,35 @@ void bi_recognize(DataInThreads& data)
 }
 
 void bi_publish(DataInThreads& data) {
+    float v_x, v_y, v_z;
+    int fake_fps;
+    calculator.calculateLatestFPS(fake_fps, data.left_timestamp);
     if (data.z > 0) {
-        std::cout << "Publish:" << "(" << prev_data.timestamp << "," << data.left_timestamp << "," << data.right_timestamp
-            << ")" << std::endl;
+        calculator.empty_count = 0;
         // std::cout << "Publish_XYZ:" << "(" << data.x << "," << data.y << "," << data.z << ")" << std::endl;
-        float v_x = (data.x - prev_data.x) / (data.left_timestamp - prev_data.timestamp);
-        float v_y = (data.y - prev_data.y) / (data.left_timestamp - prev_data.timestamp);
-        float v_z = (data.z - prev_data.z) / (data.left_timestamp - prev_data.timestamp);
-        int fake_fps = 1000 / ( data.left_timestamp - prev_data.timestamp ) ;
+        calculator.addData(data.x, data.y, data.z, data.left_timestamp);
+        calculator.calculateLatestRate(v_x,v_y,v_z);
         std::cout << "Publish_VxVyVz:" << "(" << v_x << "," << v_y << "," << v_z << ")" << std::endl;
-        prev_data.timestamp = data.left_timestamp;
-        prev_data.x = data.x;
-        prev_data.y = data.y;
-        prev_data.z = data.z;
-        recorder6.PushToRecord(data.left_timestamp,"timestamp");
-        recorder6.PushToRecord(data.x,"x");
-        recorder6.PushToRecord(data.y,"y");
-        recorder6.PushToRecord(data.z,"z");
-        recorder6.PushToRecord(v_x,"vx");
-        recorder6.PushToRecord(v_y,"vy");
-        recorder6.PushToRecord(v_z,"vz");
-        recorder6.PushToRecord(fake_fps,"假装帧率");
-        recorder6.PrintToFile();
+        calculator.printRecorder(data.left_timestamp, data.x, data.y, data.z, v_x, v_y, v_z, fake_fps);
+        if (1000<data.z&&data.z<1500)
+            calculator.Compensation_flag = true;
+        else
+            calculator.Compensation_flag = false;
+    }
+    else if (calculator.Compensation_flag&&calculator.empty_count<calculator.empty_limit) {
+        calculator.calculateAllRates();
+        calculator.calculateEmptydata(data.x, data.y, data.z, data.left_timestamp);
+        calculator.addData(data.x, data.y, data.z, data.left_timestamp);
+        calculator.calculateLatestRate(v_x,v_y,v_z);
+        calculator.printRecorder(data.left_timestamp, data.x, data.y, data.z, v_x, v_y, v_z, fake_fps);
+        calculator.empty_count++;
     }
     else {
-        // recorder6.PushToRecord(data.left_timestamp,"timestamp");
-        // recorder6.PushToRecord(data.x,"x");
-        // recorder6.PushToRecord(data.y,"y");
-        // recorder6.PushToRecord(data.z,"z");
-        // recorder6.PushToRecord(-1,"vx");
-        // recorder6.PushToRecord(-1,"vy");
-        // recorder6.PushToRecord(-1,"vz");
-        // recorder6.PrintToFile();
+        fake_fps = 0;
+        //calculator.printRecorder(data.left_timestamp, data.x, data.y, data.z, -1, -1, -1, fake_fps);
     }
 
-    // node->publish_ball_info((data.left_timestamp + data.right_timestamp) / 2, data.x, data.y, data.z, 0, 0, 0);
+    // node->publish_ball_info((data.left_timestamp + data.right_timestamp) / 2, data.x, data.y, data.z, v_x, v_y, v_z);
 }
 
 int main(int argc, char* argv[])
@@ -184,7 +178,7 @@ int main(int argc, char* argv[])
     signal(SIGINT, sigint_handler);
     cudaSetDevice(0);
 
-    const std::string modelPathDepth = "/home/pswaction/Action/CameraCode/binocular_camera/modejson/rt_model_simplified.engine";
+    // const std::string modelPathDepth = "/home/pswaction/Action/CameraCode/binocular_camera/modejson/rt_model_simplified.engine";
     const std::string engine_file_path{"/home/pswaction/Action/CameraCode/binocular_camera/modejson/v11s_2617_fp16.engine"};
     // igevpp = new IGEV(modelPathDepth);
     // igevpp->make_pipe(true);

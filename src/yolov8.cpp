@@ -13,7 +13,7 @@ TensorRT 10.10.0.31.
 using namespace std;
 // FILE* pipe666 = popen("../addpoint.py", "w");
 
-YOLOv8::YOLOv8(const std::string& engine_file_path) :not_need_crop(false),count_limit(1)
+YOLOv8::YOLOv8(const std::string& engine_file_path) :not_need_crop(false),count_limit(0)
 //,recorder2("yolo_ball"),
 {
     // 1) 读取模型文件到内存
