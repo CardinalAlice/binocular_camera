@@ -113,6 +113,7 @@ add_executable(binocular_camera
         src/depth_calculating.cpp
         src/yolov8.cpp
         src/igevpp_engine.cpp
+        src/speed_calculating.cpp
 )
 
 

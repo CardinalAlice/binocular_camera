@@ -116,12 +116,13 @@ void bi_preprocess(DataInThreads& data)
     //     cv::namedWindow("right_corr", cv::WINDOW_NORMAL);
     //     cv::imshow("left_corr", data.left_corr);
     //     cv::imshow("right_corr", data.right_corr);
+    //     cv::waitKey(1);
     // }
     // if (!data.left_corr.empty() && !data.right_corr.empty()) {
     //     keyboard.add_image(data.left_corr, "left_corr");
     //     keyboard.add_image(data.right_corr, "right_corr");
     // }
-    get_time(data);
+    // get_time(data);
 }
 
 void bi_recognize(DataInThreads& data)
@@ -143,28 +144,28 @@ void bi_publish(DataInThreads& data) {
     float v_x, v_y, v_z;
     int fake_fps;
     calculator.calculateLatestFPS(fake_fps, data.left_timestamp);
+    calculator.calculateLatestRate(v_x, v_y, v_z, data.x, data.y, data.z, data.left_timestamp);
     if (data.z > 0) {
         calculator.empty_count = 0;
-        // std::cout << "Publish_XYZ:" << "(" << data.x << "," << data.y << "," << data.z << ")" << std::endl;
         calculator.addData(data.x, data.y, data.z, data.left_timestamp);
-        calculator.calculateLatestRate(v_x,v_y,v_z);
-        // std::cout << "Publish_VxVyVz:" << "(" << v_x << "," << v_y << "," << v_z << ")" << std::endl;
         calculator.printRecorder(data.left_timestamp, data.x, data.y, data.z, v_x, v_y, v_z, fake_fps);
-        if (1000<data.z&&data.z<1500)
+        // std::cout << "Publish_XYZ:" << "(" << data.x << "," << data.y << "," << data.z << ")" << std::endl;
+        // std::cout << "Publish_VxVyVz:" << "(" << v_x << "," << v_y << "," << v_z << ")" << std::endl;
+        if (300<data.y&&data.y<1500)
             calculator.Compensation_flag = true;
         else
             calculator.Compensation_flag = false;
     }
-    else if (calculator.Compensation_flag&&calculator.empty_count<calculator.empty_limit) {
-        calculator.calculateEmptydata(data.x, data.y, data.z, data.left_timestamp);
+    else if ( calculator.Compensation_flag && calculator.empty_count < calculator.empty_limit) {
+        calculator.calculateEmptydata(data.x, data.y, data.z, data.left_timestamp, v_x, v_y, v_z);
+        fake_fps = -1;
         calculator.addData(data.x, data.y, data.z, data.left_timestamp);
-        calculator.calculateLatestRate(v_x,v_y,v_z);
         calculator.printRecorder(data.left_timestamp, data.x, data.y, data.z, v_x, v_y, v_z, fake_fps);
     }
-    else {
-        fake_fps = 0;
-        //calculator.printRecorder(data.left_timestamp, data.x, data.y, data.z, -1, -1, -1, fake_fps);
-    }
+    // else {
+        // fake_fps = 0;
+        // calculator.printRecorder(data.left_timestamp, data.x, data.y, data.z, -1, -1, -1, fake_fps);
+    // }
 
     // node->publish_ball_info((data.left_timestamp + data.right_timestamp) / 2, data.x, data.y, data.z, v_x, v_y, v_z);
 }
@@ -212,6 +213,7 @@ int main(int argc, char* argv[])
     //释放资源
     delete yolov8_left;
     delete yolov8_right;
+    // delete calculator;
     // delete yolov8_l515;
     // delete igevpp;
     cv::destroyAllWindows();

@@ -7,7 +7,6 @@
 RateCalculator:: RateCalculator():recorder6("ball_speed"){;}
 RateCalculator:: ~RateCalculator()
 {
-    this->dataBuffer.clear();
     this->clear();
 }
 
@@ -21,51 +20,48 @@ void RateCalculator:: addData(float x, float y, float z, uint64_t t) {
     }
 }
 
-// 计算所有点的一阶导数（返回每个点的变化率）
-bool RateCalculator:: calculateAllRates() {
-    if (this->dataBuffer.size() < 2) {
+// 计算变化率（使用最新1个点）
+bool RateCalculator:: calculateLatestRate(float& dx_dt, float& dy_dt, float& dz_dt, float x, float y, float z, uint64_t t) {
+    if (this->dataBuffer.empty()) {
         return false;
     }
-    this->clear();
-    // 对第一个点使用前向差分
-    auto it = this->dataBuffer.begin();
-    auto next = it; next++;
+    // 取最后两个点
+    auto it = this->dataBuffer.end();
+    it--;
+    uint64_t dt = t - it->t;
 
-    uint64_t dt = next->t - it->t;
-    if (dt <= 0) return false;
-
-    this->velocityBuffer.push_back(VelocityPoint((next->x - it->x) / dt, (next->y - it->y) / dt, (next->z - it->z) / dt));
-
-    // 中间点使用中心差分
-    for (size_t i = 1; i < this->dataBuffer.size() - 1; i++) {
-        auto prev = it;
-        it++; next++;
-
-        uint64_t dt_prev = it->t - prev->t;
-        uint64_t dt_next = next->t - it->t;
-
-        if (dt_prev <= 0 || dt_next <= 0) return false;
-
-        this->velocityBuffer.push_back(VelocityPoint(((it->x - prev->x) / dt_prev +(next->x - it->x) / dt_next) / 2.0,
-                                                 ((it->y - prev->y) / dt_prev +(next->y - it->y) / dt_next) / 2.0,
-                                                 ((it->z - prev->z) / dt_prev +(next->z - it->z) / dt_next) / 2.0));
-
+    if (dt <= 0) {
+        return false;
     }
 
-    // 最后一个点使用后向差分
-    it = this->dataBuffer.end(); it--;
-    auto prev = it; prev--;
+    dx_dt = (x - it->x) / dt;
+    dy_dt = (y - it->y) / dt;
+    dz_dt = (z - it->z) / dt;
 
-    dt = it->t - prev->t;
-    if (dt <= 0) return false;
+    return true;
+}
 
-    this->velocityBuffer.push_back(VelocityPoint((it->x - prev->x) / dt, (it->y - prev->y) / dt, (it->z - prev->z) / dt));
+bool RateCalculator:: calculateLatestFPS(int& fps, uint64_t t) {
+    if (this->dataBuffer.empty()) {
+        return false;
+    }
+    // 取最后两个点
+    auto it = this->dataBuffer.end();
+    it--;
+
+    uint64_t dt = t - it->t;
+
+    if (dt <= 0) {
+        return false;
+    }
+
+    fps = 1000 / dt;
 
     return true;
 }
 
 // 计算变化率（使用最新两个点）
-bool RateCalculator:: calculateLatestRate(float& dx_dt, float& dy_dt, float& dz_dt) {
+bool RateCalculator:: calculateTwopointval(float& dx_dt, float& dy_dt, float& dz_dt) {
     if (this->dataBuffer.size() < 2) {
         return false;
     }
@@ -87,57 +83,17 @@ bool RateCalculator:: calculateLatestRate(float& dx_dt, float& dy_dt, float& dz_
     return true;
 }
 
-bool RateCalculator:: calculateLatestFPS(int& fps, uint64_t t) {
-    if (this->dataBuffer.size() < 2) {
-        return false;
-    }
-    // 取最后两个点
-    auto it = this->dataBuffer.end();
-    it--;
-
-    uint64_t dt = t - it->t;
-
-    if (dt <= 0) {
-        return false;
-    }
-
-    fps = 1000 / dt;
-
-    return true;
-}
-
-bool RateCalculator:: calculateVel(float& vel_x, float& vel_y, float& vel_z)
+void RateCalculator:: calculateEmptydata(float& x, float& y, float& z, uint64_t t, float& dx_dt, float& dy_dt, float& dz_dt)
 {
-    float sum_vx = 0, sum_vy = 0, sum_vz = 0;
-    if (this->velocityBuffer.empty())
-    {
-        return false;
-    }
-    for (const auto& vel : this->velocityBuffer) {
-        sum_vx += vel.ave_vx;
-        sum_vy += vel.ave_vy;
-        sum_vz += vel.ave_vz;
-    }
-    vel_x = sum_vx / this->velocityBuffer.size();
-    vel_y = sum_vy / this->velocityBuffer.size();
-    vel_z = sum_vz / this->velocityBuffer.size();
-    return true;
+        auto it = this->dataBuffer.end();
+        it--;
+        uint64_t dt = t - it->t;
+        this->empty_count++;
+        this->calculateTwopointval(dx_dt, dy_dt, dz_dt);
+        x = it->x + dx_dt * dt;
+        y = it->y + dy_dt * dt;
+        z = it->z + dz_dt * dt;  
 }
-
-bool RateCalculator:: calculateEmptydata(float& x, float& y, float& z, uint64_t t)
-{
-    float rate_x, rate_y, rate_z;
-    auto it = this->dataBuffer.end();
-    it--;
-    uint64_t dt = t - it->t;
-    this->empty_count++;
-    calculateAllRates();
-    calculateVel(rate_x, rate_y, rate_z);
-    x = it->x + rate_x * dt;
-    y = it->y + rate_y * dt;
-    z = it->z + rate_z * dt;
-}
-
 
 void RateCalculator:: printRecorder(uint64_t timestamp, float x, float y, float z, float vx, float vy, float vz, int fps)
 {
@@ -153,5 +109,5 @@ void RateCalculator:: printRecorder(uint64_t timestamp, float x, float y, float 
 }
 
 void RateCalculator:: clear() {
-    this->velocityBuffer.clear();
+    this->dataBuffer.clear();
 }
