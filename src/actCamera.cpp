@@ -117,7 +117,7 @@ void MindVision::camera_init(){
 
         // 设置增益X
         float gainx = 0;
-        CameraSetAnalogGainX(hCamera[i], 3);
+        CameraSetAnalogGainX(hCamera[i], 2.666);
         CameraGetAnalogGainX(hCamera[i], &gainx);
         cout << "增益X: " << gainx << endl;
 
@@ -139,13 +139,9 @@ void MindVision::camera_init(){
 
         // 设置触发模式
         int trigger_mode = 0;
-        CameraSetTriggerMode(hCamera[i], 0);
+        CameraSetTriggerMode(hCamera[i], 1);
         CameraGetTriggerMode(hCamera[i], &trigger_mode);
         cout<<"相机触发模式: " << trigger_mode << endl;
-        
-        // 获取并打印触发模式
-        CameraGetTriggerMode(hCamera[i], &trigger_mode);
-        cout << "相机触发模式: " << trigger_mode << endl;
 
         // print_info(&tCapability[i]);
     }
@@ -160,6 +156,11 @@ void MindVision::camera_init(){
 */
 void MindVision::frame_update(){
     // TickMeter tk;
+	for(int i = 0; i < CAMERA_NUM; i++)
+	{
+		CameraSoftTrigger(hCamera[i]);
+	}
+
     for(int i = 0; i < CAMERA_NUM; i++){
     	int getFailCode = CameraGetImageBuffer(hCamera[i],&sFrameInfo[i],&pbyBuffer[i],1000);
         if(getFailCode == CAMERA_STATUS_SUCCESS){
