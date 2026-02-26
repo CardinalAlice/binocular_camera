@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <condition_variable>
 #include <cstring>
 #include <fstream>
 #include <iostream>
@@ -61,11 +62,17 @@ private:
     BYTE*			        pbyBuffer[CAMERA_NUM];			// 指向原始图像的指针
     Mat                     rgb_frame[CAMERA_NUM];          // 转换到Mat格式的图像
 
+	std::mutex				mtx;
+	std::condition_variable	cv;
+	bool					syncSignal = false;
+
 	// Recorder recorder4;
     cv::TickMeter tk;
     vector<int> total_frame, capture_frame, lost_frame;
 
     void print_info(tSdkCameraCapbility* tCapability);
+	void syncInitTimestamps();
+	void resetCamTimestamp(int camIndex);
 };
 
 typedef struct

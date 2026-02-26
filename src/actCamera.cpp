@@ -93,8 +93,8 @@ void MindVision::camera_init(){
         CameraGetFrameSpeed(hCamera[i], &speed);
         cout << "帧速率: " << speed << endl;
     	cout << "帧速率个数: " << tCapability[i].iFrameSpeedDesc
-	<< "当前帧速率编号: " << tCapability[i].pFrameSpeedDesc[speed].iIndex
-	<< "描述: " << tCapability[i].pFrameSpeedDesc[speed].acDescription << endl;
+			<< "当前帧速率编号: " << tCapability[i].pFrameSpeedDesc[speed].iIndex
+			<< "描述: " << tCapability[i].pFrameSpeedDesc[speed].acDescription << endl;
         
         // 设置帧率
         int rate = 0;
@@ -141,10 +141,16 @@ void MindVision::camera_init(){
         int trigger_mode = 0;
         CameraSetTriggerMode(hCamera[i], 1);
         CameraGetTriggerMode(hCamera[i], &trigger_mode);
-        cout<<"相机触发模式: " << trigger_mode << endl;
+        // cout<<"相机触发模式: " << trigger_mode << endl;
 
+    	// CameraRstTimeStamp(hCamera[i]);
         // print_info(&tCapability[i]);
     }
+	syncInitTimestamps();
+    // for (int i = 0; i < iCameraCounts; i++) {
+	   //  // CameraRstTimeStamp(hCamera[i]);
+    // 	CameraSetTriggerMode(hCamera[i], 0);
+    // }
 }
 
 
@@ -156,14 +162,30 @@ void MindVision::camera_init(){
 */
 void MindVision::frame_update(){
     // TickMeter tk;
+	vector<UINT> TimestampH(2, 0), TimestampL(2, 0);
 	for(int i = 0; i < CAMERA_NUM; i++)
 	{
 		CameraSoftTrigger(hCamera[i]);
 	}
+  //   for (int i = 0; i < CAMERA_NUM; i++) {
+		// CameraGetFrameTimeStamp(hCamera[i], &TimestampL[i], &TimestampH[i]);
+		// if (i == 0) {
+		// 	std::cout << "左时间戳：" << TimestampL[i] << "  ";
+		// }
+		// else {
+		// 	std::cout << "右时间戳：" << TimestampL[i] << std::endl;
+		// }
+  //   }
 
     for(int i = 0; i < CAMERA_NUM; i++){
     	int getFailCode = CameraGetImageBuffer(hCamera[i],&sFrameInfo[i],&pbyBuffer[i],1000);
-        if(getFailCode == CAMERA_STATUS_SUCCESS){
+    	if (i == 1) {
+    		std::cout << "左时间戳：" << sFrameInfo[i].uiTimeStamp << "  ";
+    	}
+    	else {
+    		std::cout << "右时间戳：" << sFrameInfo[i].uiTimeStamp << std::endl;
+    	}
+    	if(getFailCode == CAMERA_STATUS_SUCCESS){
 		    // 将获得的相机原始输出图像数据进行处理，叠加饱和度、颜色增益和校正、降噪等处理效果
             get_time(i);
             fps_count += 0.5;
@@ -222,7 +244,7 @@ void MindVision::get_time(int camera_number)
 {
     auto now = std::chrono::high_resolution_clock::now();
     auto duration = now.time_since_epoch();
-    timestamps[camera_number] = std::chrono::duration_cast<std::chrono::milliseconds>(duration).count();
+    timestamps[camera_number] = std::chrono::duration_cast<std::chrono::microseconds>(duration).count();
 }
 
 /**
@@ -261,6 +283,39 @@ void MindVision::print_fps_callback(CameraHandle* hCamera){
     }
 }
 
+void MindVision::resetCamTimestamp(int camIndex) {
+	std::unique_lock<std::mutex> lock(mtx);
+
+	cv.wait(lock, [this]{return syncSignal;});
+
+	CameraRstTimeStamp(hCamera[camIndex]);
+
+	get_time(camIndex);
+	std::cout << "相机" << camIndex << "初始化完成" << timestamps[camIndex] << std::endl;
+}
+
+void MindVision::syncInitTimestamps() {
+	syncSignal = false;
+	std::vector<std::thread> workers;
+
+	for (int i = 0; i < 2; i++) {
+		workers.emplace_back([this](int index){this->resetCamTimestamp(index);}, i);
+	}
+
+	std::this_thread::sleep_for(std::chrono::milliseconds(2));
+	{
+		std::lock_guard<std::mutex>	lock(mtx);
+		syncSignal = true;
+	}
+	cv.notify_all();
+
+	for (auto& t : workers) {
+		if (t.joinable()) {
+			t.join();
+		}
+	}
+	std::cout << "时钟同步完成！" << std::endl;
+}
 /************************************** 相机初始化 **************************************/
 
 ActL515::ActL515():
