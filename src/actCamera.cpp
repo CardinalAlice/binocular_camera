@@ -11,7 +11,12 @@ MindVision::MindVision():iStatus(-1)
 
 MindVision::~MindVision(){
     for(int i = 0; i < CAMERA_NUM; i++){
-        // 关闭相机
+		for (auto& t : captureThread) {
+			if (t.joinable()) {
+				t.join();
+			}
+		}
+    	// 关闭相机
         CameraUnInit(hCamera[i]);
         // 注意，现反初始化后再free
         free(g_pRgbBuffer[i]);
@@ -163,10 +168,10 @@ void MindVision::camera_init(){
 void MindVision::frame_update(){
     // TickMeter tk;
 	vector<UINT> TimestampH(2, 0), TimestampL(2, 0);
-	for(int i = 0; i < CAMERA_NUM; i++)
-	{
-		CameraSoftTrigger(hCamera[i]);
-	}
+	// for(int i = 0; i < CAMERA_NUM; i++)
+	// {
+	// 	CameraSoftTrigger(hCamera[i]);
+	// }
 
     for(int i = 0; i < CAMERA_NUM; i++){
     	int getFailCode = CameraGetImageBuffer(hCamera[i],&sFrameInfo[i],&pbyBuffer[i],1000);
@@ -327,7 +332,6 @@ void MindVision::camTriggerFunc(int camIndex) {
 		}
 		CameraSoftTrigger(hCamera[camIndex]);
 	}
-
 }
 
 void MindVision::startSoftTrigger() {
@@ -335,10 +339,8 @@ void MindVision::startSoftTrigger() {
 	arrivedThread = 0;
 	cycleBatch = 0;
 
-	std::vector<std::thread> captureThread;
-
 	for (int i = 0; i < CAMERA_NUM; i++) {
-		captureThread.emplace_back([this](int index){camTriggerFunc(index)}, i);
+		captureThread.emplace_back([this](int index){camTriggerFunc(index)}; , i);
 	}
 }
 

@@ -48,9 +48,11 @@ public:
         return CameraSetGain(hCamera[cam_id], r, g, b);
     }
 	void disableCapture();
+	void startSoftTrigger();
 
 	uint64_t                timestamps[CAMERA_NUM];         // 左右相机时间戳
 	int                     fps_count=0;
+	static  std::once_flag	captureStartFlag;
 
 
 private:
@@ -67,7 +69,6 @@ private:
 	std::mutex				mtx;
 	std::condition_variable	cv;
 	bool					syncSignal = false;
-	static  std::once_flag	captureStartFlag;
 	int						arrivedThread = 0;
 	uint32_t				cycleBatch = 0;
 
@@ -79,7 +80,7 @@ private:
 	void syncInitTimestamps();
 	void resetCamTimestamp(int camIndex);
 	void camTriggerFunc(int camIndex);
-	void startSoftTrigger();
+	std::vector<std::thread> captureThread;
 
 	std::atomic<bool> isCapturing{false};
 };

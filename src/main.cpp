@@ -69,14 +69,12 @@ void sigint_handler(int signum)
 {
     std::cout << "Received SIGINT signal (" << signum << ")" << std::endl;
     should_exit = true;
-    mvcamera.disableCapture();
-    
+
     update_preprocess.cond.notify_all();
     preprocess_recognize.cond.notify_all();
     recognize_depth.cond.notify_all();
     publishwithROS.cond.notify_all();
-    mvcamera.cv.notify_all();
-
+    mvcamera.disableCapture();
 }
 
 void get_time(DataInThreads& data)
@@ -91,6 +89,7 @@ void get_time(DataInThreads& data)
 
 void bi_update(DataInThreads& data)
 {
+    std::call_once(mvcamera.captureStartFlag, mvcamera.startSoftTrigger());
     mvcamera.frame_update();
     data.left_src = mvcamera.get_frame_l();
     data.right_src = mvcamera.get_frame_r();
