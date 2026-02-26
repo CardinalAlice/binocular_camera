@@ -2,6 +2,7 @@
 #define ACT_CAMERA_HPP
 
 #include <algorithm>
+#include <atomic>
 #include <chrono>
 #include <condition_variable>
 #include <cstring>
@@ -46,6 +47,7 @@ public:
         cout << "相机" << cam_id << "设置成功！" << endl;
         return CameraSetGain(hCamera[cam_id], r, g, b);
     }
+	void disableCapture();
 
 	uint64_t                timestamps[CAMERA_NUM];         // 左右相机时间戳
 	int                     fps_count=0;
@@ -65,6 +67,9 @@ private:
 	std::mutex				mtx;
 	std::condition_variable	cv;
 	bool					syncSignal = false;
+	static  std::once_flag	captureStartFlag;
+	int						arrivedThread = 0;
+	uint32_t				cycleBatch = 0;
 
 	// Recorder recorder4;
     cv::TickMeter tk;
@@ -73,6 +78,10 @@ private:
     void print_info(tSdkCameraCapbility* tCapability);
 	void syncInitTimestamps();
 	void resetCamTimestamp(int camIndex);
+	void camTriggerFunc(int camIndex);
+	void startSoftTrigger();
+
+	std::atomic<bool> isCapturing{false};
 };
 
 typedef struct

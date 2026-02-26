@@ -69,11 +69,14 @@ void sigint_handler(int signum)
 {
     std::cout << "Received SIGINT signal (" << signum << ")" << std::endl;
     should_exit = true;
+    mvcamera.disableCapture();
     
     update_preprocess.cond.notify_all();
     preprocess_recognize.cond.notify_all();
     recognize_depth.cond.notify_all();
     publishwithROS.cond.notify_all();
+    mvcamera.cv.notify_all();
+
 }
 
 void get_time(DataInThreads& data)
@@ -93,8 +96,6 @@ void bi_update(DataInThreads& data)
     data.right_src = mvcamera.get_frame_r();
     data.left_timestamp = mvcamera.timestamps[0];
     data.right_timestamp = mvcamera.timestamps[1];
-    // std::cout << "Update: " << "(" << data.left_timestamp << "," << data.right_timestamp << ")" << std::endl;
-    // get_time(data);
     if (data.left_src.empty() || data.right_src.empty()) {
         std::cout << "[Warning] 2个摄像机未成功连接!!!" << std::endl;
         should_exit = true;

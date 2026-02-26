@@ -167,15 +167,6 @@ void MindVision::frame_update(){
 	{
 		CameraSoftTrigger(hCamera[i]);
 	}
-  //   for (int i = 0; i < CAMERA_NUM; i++) {
-		// CameraGetFrameTimeStamp(hCamera[i], &TimestampL[i], &TimestampH[i]);
-		// if (i == 0) {
-		// 	std::cout << "左时间戳：" << TimestampL[i] << "  ";
-		// }
-		// else {
-		// 	std::cout << "右时间戳：" << TimestampL[i] << std::endl;
-		// }
-  //   }
 
     for(int i = 0; i < CAMERA_NUM; i++){
     	int getFailCode = CameraGetImageBuffer(hCamera[i],&sFrameInfo[i],&pbyBuffer[i],1000);
@@ -298,7 +289,7 @@ void MindVision::syncInitTimestamps() {
 	syncSignal = false;
 	std::vector<std::thread> workers;
 
-	for (int i = 0; i < 2; i++) {
+	for (int i = 0; i < CAMERA_NUM; i++) {
 		workers.emplace_back([this](int index){this->resetCamTimestamp(index);}, i);
 	}
 
@@ -315,6 +306,45 @@ void MindVision::syncInitTimestamps() {
 		}
 	}
 	std::cout << "时钟同步完成！" << std::endl;
+}
+
+void MindVision::camTriggerFunc(int camIndex) {
+	while (isCapturing) {
+		{
+			std::unique_lock<std::mutex> lock(mtx);
+			arrivedThread++;
+			int currentBatch = cycleBatch;
+			if (arrivedThread == CAMERA_NUM) {
+				arrivedThread = 0;
+				cycleBatch++;
+				cv.notify_all();
+			} else {
+				cv.wait(lock, [currentBatch, this]{ return cycleBatch != currentBatch || !isCapturing; });
+			}
+		}
+		if (!isCapturing) {
+			break;
+		}
+		CameraSoftTrigger(hCamera[camIndex]);
+	}
+
+}
+
+void MindVision::startSoftTrigger() {
+	isCapturing = true;
+	arrivedThread = 0;
+	cycleBatch = 0;
+
+	std::vector<std::thread> captureThread;
+
+	for (int i = 0; i < CAMERA_NUM; i++) {
+		captureThread.emplace_back([this](int index){camTriggerFunc(index)}, i);
+	}
+}
+
+void MindVision::disableCapture() {
+	isCapturing = false;
+	cv.notify_all();
 }
 /************************************** 相机初始化 **************************************/
 
