@@ -111,13 +111,13 @@ void bi_preprocess(DataInThreads& data)
     data.left_corr = depth_cal.get_rectifyImageL();
     data.right_corr = depth_cal.get_rectifyImageR();
     // std::cout << "Preprocess:" << "(" << data.left_timestamp << "," << data.right_timestamp << ")" << std::endl;
-    // if (!data.left_corr.empty() && !data.right_corr.empty()) {
-    //     cv::namedWindow("left_corr", cv::WINDOW_NORMAL);
-    //     cv::namedWindow("right_corr", cv::WINDOW_NORMAL);
-    //     cv::imshow("left_corr", data.left_corr);
-    //     cv::imshow("right_corr", data.right_corr);
-    //     cv::waitKey(1);
-    // }
+    if (!data.left_corr.empty() && !data.right_corr.empty()) {
+        cv::namedWindow("left_corr", cv::WINDOW_NORMAL);
+        cv::namedWindow("right_corr", cv::WINDOW_NORMAL);
+        cv::imshow("left_corr", data.left_corr);
+        cv::imshow("right_corr", data.right_corr);
+        cv::waitKey(1);
+    }
     // if (!data.left_corr.empty() && !data.right_corr.empty()) {
     //     keyboard.add_image(data.left_corr, "left_corr");
     //     keyboard.add_image(data.right_corr, "right_corr");

@@ -175,12 +175,12 @@ void MindVision::frame_update(){
 
     for(int i = 0; i < CAMERA_NUM; i++){
     	int getFailCode = CameraGetImageBuffer(hCamera[i],&sFrameInfo[i],&pbyBuffer[i],1000);
-    	if (i == 1) {
-    		std::cout << "左时间戳：" << sFrameInfo[i].uiTimeStamp << "  ";
-    	}
-    	else {
-    		std::cout << "右时间戳：" << sFrameInfo[i].uiTimeStamp << std::endl;
-    	}
+    	// if (i == 0) {
+    	// 	std::cout << "右时间戳：" << sFrameInfo[i].uiTimeStamp << "  ";
+    	// }
+    	// else {
+    	// 	std::cout << "左时间戳：" << sFrameInfo[i].uiTimeStamp << std::endl;
+    	// }
     	if(getFailCode == CAMERA_STATUS_SUCCESS){
 		    // 将获得的相机原始输出图像数据进行处理，叠加饱和度、颜色增益和校正、降噪等处理效果
             get_time(i);
@@ -288,10 +288,10 @@ void MindVision::resetCamTimestamp(int camIndex) {
 	}
 	cv.wait(lock, [this]{return syncSignal;});
 
-	CameraRstTimeStamp(hCamera[camIndex]);
-
+	if (CameraRstTimeStamp(hCamera[camIndex]) == 0) {
 	get_time(camIndex);
 	std::cout << "相机" << camIndex << "初始化完成" << timestamps[camIndex] << std::endl;
+	}
 }
 
 void MindVision::syncInitTimestamps() {
