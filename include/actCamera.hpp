@@ -52,7 +52,7 @@ public:
 
 	uint64_t                timestamps[CAMERA_NUM];         // 左右相机时间戳
 	int                     fps_count=0;
-	static  std::once_flag	captureStartFlag;
+	inline  static  std::once_flag	captureStartFlag;
 
 
 private:
@@ -68,9 +68,11 @@ private:
 
 	std::mutex				mtx;
 	std::condition_variable	cv;
+	std::condition_variable	cv_init;
 	bool					syncSignal = false;
 	int						arrivedThread = 0;
 	uint32_t				cycleBatch = 0;
+	int						syncTimeReadyCnt = 0;
 
 	// Recorder recorder4;
     cv::TickMeter tk;

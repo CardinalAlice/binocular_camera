@@ -282,6 +282,10 @@ void MindVision::print_fps_callback(CameraHandle* hCamera){
 void MindVision::resetCamTimestamp(int camIndex) {
 	std::unique_lock<std::mutex> lock(mtx);
 
+	syncTimeReadyCnt++;
+	if (syncTimeReadyCnt == CAMERA_NUM) {
+		cv_init.notify_all();
+	}
 	cv.wait(lock, [this]{return syncSignal;});
 
 	CameraRstTimeStamp(hCamera[camIndex]);
@@ -291,16 +295,20 @@ void MindVision::resetCamTimestamp(int camIndex) {
 }
 
 void MindVision::syncInitTimestamps() {
-	syncSignal = false;
-	std::vector<std::thread> workers;
+	{
+		std::lock_guard<std::mutex> lock(mtx);
+		syncSignal = false;
+		syncTimeReadyCnt = 0;
+	}
 
+	std::vector<std::thread> workers;
 	for (int i = 0; i < CAMERA_NUM; i++) {
 		workers.emplace_back([this](int index){this->resetCamTimestamp(index);}, i);
 	}
 
-	std::this_thread::sleep_for(std::chrono::milliseconds(2));
 	{
-		std::lock_guard<std::mutex>	lock(mtx);
+		std::unique_lock<std::mutex> lock(mtx);
+		cv_init.wait(lock, [this]{return syncTimeReadyCnt == CAMERA_NUM;});
 		syncSignal = true;
 	}
 	cv.notify_all();
@@ -340,7 +348,7 @@ void MindVision::startSoftTrigger() {
 	cycleBatch = 0;
 
 	for (int i = 0; i < CAMERA_NUM; i++) {
-		captureThread.emplace_back([this](int index){camTriggerFunc(index)}; , i);
+		captureThread.emplace_back([this](int index){camTriggerFunc(index);} , i);
 	}
 }
 
