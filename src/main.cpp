@@ -89,7 +89,7 @@ void get_time(DataInThreads& data)
 
 void bi_update(DataInThreads& data)
 {
-    std::call_once(MindVision::captureStartFlag, [](){ mvcamera.startSoftTrigger(); });
+    // std::call_once(MindVision::captureStartFlag, [](){ mvcamera.startSoftTrigger(); });
     mvcamera.frame_update();
     data.left_src = mvcamera.get_frame_l();
     data.right_src = mvcamera.get_frame_r();
