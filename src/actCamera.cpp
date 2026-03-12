@@ -115,7 +115,7 @@ void MindVision::camera_init(){
         
         // 设置曝光时间
         double extime = 0.0;
-        CameraSetExposureTime(hCamera[i], 10000);
+        CameraSetExposureTime(hCamera[i], 8000);
         CameraGetExposureTime(hCamera[i], &extime);
         cout << "曝光时间: " << extime << " (单位: 微秒)" << endl;
 
