@@ -14,35 +14,47 @@
 #include <cmath>
 #include <stdexcept>
 #include "frecord.hpp"
+#include <mutex>
 
 class TransformationCalculator {
-
 public:
     explicit TransformationCalculator();
     ~TransformationCalculator();
-    // 添加新的数据点
+
     void addData(float x, float y, float z, uint64_t t);
-    //线形插值计算最新点
-    bool calculateLatestData(float x, float y, float z, float yaw, uint64_t t);
-    // 清除所有数据
+    bool calculateTransform();
     void clear();
 
+    void assignXYZAndTimestampToExternalData(DataInThreads& externalData);
 
-private:
-    struct DataPoint {
-        float x, y, z;
-        uint64_t t;
-        DataPoint(float x, float y, float z, uint64_t t) : x(x), y(y), z(z), t(t) {}
+    struct CoordinateData {
+        float x;
+        float y;
+        float yaw;
+        uint64_t timestamp;
+        CoordinateData(float x_ = 0.0f, float y_ = 0.0f, float yaw_ = 0.0f, uint64_t ts_ = 0ULL)
+            : x(x_), y(y_), yaw(yaw_), timestamp(ts_) {}
     };
 
-    std::deque<DataPoint> VolleyballdataBuffer;
-    DataPoint CoordinateData;
-    DataPoint TransformedData;
+    CoordinateData getCoordinateData() const;
+
+private:
+    static float degreesToRadians(float degrees);
+
+    struct CameraDataPoint {
+        float x, y, z;
+        uint64_t timestamp;
+        CameraDataPoint(float x_, float y_, float z_, uint64_t ts_)
+            : x(x_), y(y_), z(z_), timestamp(ts_) {}
+    };
+
+    std::deque<CameraDataPoint> volleyballDataBuffer;
+    CoordinateData coordinateData;
+    CameraDataPoint transformedData;
+
+    mutable std::mutex mtx;
+
 };
-
-
-
-
 
 
 

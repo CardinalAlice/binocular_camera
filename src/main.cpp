@@ -31,6 +31,7 @@
 #include "frecord.hpp"
 #include "autoThread.hpp"
 #include "speed_calculating.hpp"
+#include "coordinate_transformation.h"
 
 #define GET_TIME
 
