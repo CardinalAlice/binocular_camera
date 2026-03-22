@@ -183,6 +183,7 @@ void MindVision::frame_update(){
     	if(getFailCode == CAMERA_STATUS_SUCCESS){
 		    // 将获得的相机原始输出图像数据进行处理，叠加饱和度、颜色增益和校正、降噪等处理效果
             get_time(i);
+    		frameTimestamps[i] = static_cast<uint64_t>(sFrameInfo[i].uiTimeStamp * 0.1);
             fps_count += 0.5;
             // tk.reset();
 		    // tk.start();
@@ -654,6 +655,13 @@ bool MindVision::autoAdjustCameraGain(float target_brightness, float gain_min, f
 
     cameraSetAnalogGain(0, auto_gain0);
 	cameraSetAnalogGain(1, auto_gain1);
+
+	frame_update();
+	auto now = std::chrono::high_resolution_clock::now();
+	auto duration = now.time_since_epoch();
+	auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(duration).count();
+	this->timestampTrans[0] = ms - this->frameTimestamps[0];
+	this->timestampTrans[1] = ms - this->frameTimestamps[1];
 
     return true;
 }

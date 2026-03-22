@@ -78,32 +78,35 @@ void sigint_handler(int signum)
     mvcamera.disableCapture();
 }
 
-    #endif
-}
-
 void bi_update(DataInThreads& data)
 {
     // std::call_once(MindVision::captureStartFlag, [](){ mvcamera.startSoftTrigger(); });
     mvcamera.frame_update();
     data.left_src = mvcamera.get_frame_l();
     data.right_src = mvcamera.get_frame_r();
-    data.left_timestamp = mvcamera.timestamps[0];
-    data.right_timestamp = mvcamera.timestamps[1];
+    data.left_timestamp = mvcamera.frameTimestamps[0] + mvcamera.timestampTrans[0] - 40;
+    data.right_timestamp = mvcamera.frameTimestamps[1] + mvcamera.timestampTrans[1] - 40;
     if (data.left_src.empty() || data.right_src.empty()) {
         std::cout << "[Warning] 2个摄像机未成功连接!!!" << std::endl;
         should_exit = true;
     }
+
+    auto now = std::chrono::high_resolution_clock::now();
+    auto duration = now.time_since_epoch();
+    auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(duration).count();
+    std::cout << "(" << data.left_timestamp << ", "  << data.right_timestamp << ", " << ms << ")" << std::endl;
+
     // if (!data.left_src.empty() && !data.right_src.empty()) {
     //     keyboard.add_image(data.left_src, "left");
     //     keyboard.add_image(data.right_src, "right");
     // }
-    if (!data.left_src.empty() && !data.right_src.empty()) {
-        cv::namedWindow("left_corr", cv::WINDOW_NORMAL);
-        cv::namedWindow("right_corr", cv::WINDOW_NORMAL);
-        cv::imshow("left_corr", data.left_src);
-        cv::imshow("right_corr", data.right_src);
-        cv::waitKey(1);
-    }
+//     if (!data.left_src.empty() && !data.right_src.empty()) {
+//         cv::namedWindow("left_corr", cv::WINDOW_NORMAL);
+//         cv::namedWindow("right_corr", cv::WINDOW_NORMAL);
+//         cv::imshow("left_corr", data.left_src);
+//         cv::imshow("right_corr", data.right_src);
+//         cv::waitKey(1);
+//     }
 }
 
 void bi_preprocess(DataInThreads& data)
@@ -112,13 +115,13 @@ void bi_preprocess(DataInThreads& data)
     data.left_corr = depth_cal.get_rectifyImageL();
     data.right_corr = depth_cal.get_rectifyImageR();
     // std::cout << "Preprocess:" << "(" << data.left_timestamp << "," << data.right_timestamp << ")" << std::endl;
-    if (!data.left_corr.empty() && !data.right_corr.empty()) {
-        cv::namedWindow("left_corr", cv::WINDOW_NORMAL);
-        cv::namedWindow("right_corr", cv::WINDOW_NORMAL);
-        cv::imshow("left_corr", data.left_corr);
-        cv::imshow("right_corr", data.right_corr);
-        cv::waitKey(1);
-    }
+    // if (!data.left_corr.empty() && !data.right_corr.empty()) {
+    //     cv::namedWindow("left_corr", cv::WINDOW_NORMAL);
+    //     cv::namedWindow("right_corr", cv::WINDOW_NORMAL);
+    //     cv::imshow("left_corr", data.left_corr);
+    //     cv::imshow("right_corr", data.right_corr);
+    //     cv::waitKey(1);
+    // }
     // if (!data.left_corr.empty() && !data.right_corr.empty()) {
     //     keyboard.add_image(data.left_corr, "left_corr");
     //     keyboard.add_image(data.right_corr, "right_corr");

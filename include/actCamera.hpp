@@ -58,6 +58,8 @@ public:
 							float gain_max = 8.0f);
 
 	uint64_t                timestamps[CAMERA_NUM];         // 左右相机时间戳
+	uint64_t                frameTimestamps[CAMERA_NUM];
+	uint64_t				timestampTrans[CAMERA_NUM];
 	int                     fps_count=0;
 	inline  static  std::once_flag	captureStartFlag;
 
