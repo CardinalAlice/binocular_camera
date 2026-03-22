@@ -3,8 +3,8 @@
 // Created by jiange on 2026/3/12.
 //
 
-#ifndef BINOCULAR_CAMERA_COORDINATE_TRANSFORMATION_H
-#define BINOCULAR_CAMERA_COORDINATE_TRANSFORMATION_H
+#ifndef BINOCULAR_CAMERA_COORDINATE_TRANSFORMATION_HPP
+#define BINOCULAR_CAMERA_COORDINATE_TRANSFORMATION_HPP
 
 #define _USE_MATH_DEFINES
 #include <string>
@@ -36,6 +36,11 @@ public:
             : x(x_), y(y_), yaw(yaw_), timestamp(ts_) {}
     };
 
+    void add(float x, float y, float yaw, uint64_t timestamp);
+    void print() const;
+    bool findClosest(uint64_t target_t, CoordinateData& result) const;
+    bool calculateTransform_ONEPOINT(float voll_x, float voll_y, float voll_z, uint64_t voll_t);
+
     CoordinateData getCoordinateData() const;
 
 private:
@@ -49,13 +54,16 @@ private:
     };
 
     std::deque<CameraDataPoint> volleyballDataBuffer;
+    std::deque<CoordinateData> coordinateDataBuffer;
     CoordinateData coordinateData;
     CameraDataPoint transformedData;
 
+
     mutable std::mutex mtx;
+    static const size_t MAX_SIZE = 32;
 
 };
 
 
 
-#endif //BINOCULAR_CAMERA_COORDINATE_TRANSFORMATION_H
+#endif //BINOCULAR_CAMERA_COORDINATE_TRANSFORMATION_HPP

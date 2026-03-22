@@ -133,15 +133,15 @@ void MindVision::camera_init(){
         CameraSetWbMode(hCamera[i],0);
         CameraSetGain(hCamera[i],rGain,gGain,bGain);
         
-        // 获取并打印增益范围
-        int min_gain, max_gain = 0;
-        CameraGetAeAnalogGainRange(hCamera[i], &min_gain, &max_gain);
-        cout << "增益范围: min_gain = " << min_gain << ", max_gain = " << max_gain << endl;
+        // // 获取并打印增益范围
+        // int min_gain, max_gain = 0;
+        // CameraGetAeAnalogGainRange(hCamera[i], &min_gain, &max_gain);
+        // cout << "增益范围: min_gain = " << min_gain << ", max_gain = " << max_gain << endl;
         
-        // // 获取并打印增益X范围
-        // float min_gainx, max_gainx, step_gainx = 0;
-        // CameraGetAnalogGainXRange(hCamera[i], &min_gainx, &max_gainx, &step_gainx);
-        // cout << "增益X范围: min_gainx = " << min_gainx << ", max_gainx = " << max_gainx << ", step_gainx = " << step_gainx << endl;
+        // 获取并打印增益X范围
+        float min_gainx, max_gainx, step_gainx = 0;
+        CameraGetAnalogGainXRange(hCamera[i], &min_gainx, &max_gainx, &step_gainx);
+        cout << "增益X范围: min_gainx = " << min_gainx << ", max_gainx = " << max_gainx << ", step_gainx = " << step_gainx << endl;
 
         // 设置触发模式
         // int trigger_mode = 0;
@@ -154,7 +154,7 @@ void MindVision::camera_init(){
     	// CameraRstTimeStamp(hCamera[i]);
         // print_info(&tCapability[i]);
     }
-	syncInitTimestamps();
+	// syncInitTimestamps();
     // for (int i = 0; i < iCameraCounts; i++) {
 	   //  // CameraRstTimeStamp(hCamera[i]);
     // 	CameraSetTriggerMode(hCamera[i], 0);
@@ -174,12 +174,12 @@ void MindVision::frame_update(){
 
     for(int i = 0; i < CAMERA_NUM; i++){
     	int getFailCode = CameraGetImageBuffer(hCamera[i],&sFrameInfo[i],&pbyBuffer[i],1000);
-    	if (i == 0) {
-    		std::cout << "右时间戳：" << sFrameInfo[i].uiTimeStamp << "  ";
-    	}
-    	else {
-    		std::cout << "左时间戳：" << sFrameInfo[i].uiTimeStamp << std::endl;
-    	}
+    	// if (i == 0) {
+    	// 	std::cout << "右时间戳：" << sFrameInfo[i].uiTimeStamp << "  ";
+    	// }
+    	// else {
+    	// 	std::cout << "左时间戳：" << sFrameInfo[i].uiTimeStamp << std::endl;
+    	// }
     	if(getFailCode == CAMERA_STATUS_SUCCESS){
 		    // 将获得的相机原始输出图像数据进行处理，叠加饱和度、颜色增益和校正、降噪等处理效果
             get_time(i);
@@ -579,7 +579,7 @@ void MindVision::cameraSetAnalogGain(const int camera_idx, float gain)
 	float Xgain;
 	CameraGetAnalogGainX(hCamera[camera_idx], &Xgain);
     std::cout << "[相机" << camera_idx << "] 已设置增益值：" << Xgain << std::endl;
-	CameraSetTriggerMode(hCamera[camera_idx], 2);
+	CameraSetTriggerMode(hCamera[camera_idx], 0);
 	int Xmodel;
 	CameraGetTriggerMode(hCamera[camera_idx], &Xmodel);
 	std::cout << "[相机" << camera_idx << "] 已设置触发模式：" << Xmodel << std::endl;
@@ -613,8 +613,8 @@ float calculateImageMeanBrightness(const cv::Mat& img) {
 // 自动计算最优增益值
 float calculateAutoGain(float current_brightness,
                         float target_brightness = 128.0f,
-                        float gain_min = 0.1f,
-                        float gain_max = 64.0f) {
+                        float gain_min = 1.0f,
+                        float gain_max = 8.0f) {
     if (current_brightness <= 0) {
         std::cerr << "错误：当前亮度无效，返回默认增益1.0！" << std::endl;
         return 1.0f;

@@ -54,8 +54,8 @@ public:
 
 	void cameraSetAnalogGain(int camera_idx, float gain);
 	bool autoAdjustCameraGain(float target_brightness = 128.0f,
-							float gain_min = 0.1f,
-							float gain_max = 64.0f);
+							float gain_min = 1.0f,
+							float gain_max = 8.0f);
 
 	uint64_t                timestamps[CAMERA_NUM];         // 左右相机时间戳
 	int                     fps_count=0;
@@ -72,9 +72,9 @@ private:
     tSdkFrameHead           sFrameInfo[CAMERA_NUM];			// 图像的帧头信息，包括长宽、曝光时间等
     BYTE*			        pbyBuffer[CAMERA_NUM];			// 指向原始图像的指针
     Mat                     rgb_frame[CAMERA_NUM];          // 转换到Mat格式的图像
-	float                   GainMin = 0.1;                  //相机最小增益
-	float                   GainMax = 64.0f;                //相机最大增益
-	float                   TargetBrightness = 128.0f;      //期望亮度
+	float                   GainMin = 1.0f;                  //相机最小增益
+	float                   GainMax = 8.0f;                //相机最大增益
+	float                   TargetBrightness = 36.0f;      //期望亮度
 
 	std::mutex				mtx;
 	std::condition_variable	cv;

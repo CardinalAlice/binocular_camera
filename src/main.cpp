@@ -31,7 +31,7 @@
 #include "frecord.hpp"
 #include "autoThread.hpp"
 #include "speed_calculating.hpp"
-#include "coordinate_transformation.h"
+#include "coordinate_transformation.hpp"
 
 #define GET_TIME
 
@@ -78,13 +78,6 @@ void sigint_handler(int signum)
     mvcamera.disableCapture();
 }
 
-void get_time(DataInThreads& data)
-{
-    #ifdef GET_TIME
-        auto now = std::chrono::high_resolution_clock::now();
-        auto duration = now.time_since_epoch();
-        uint64_t time = std::chrono::duration_cast<std::chrono::microseconds>(duration).count();
-        data.timestamps.push_back(time);
     #endif
 }
 
@@ -104,6 +97,13 @@ void bi_update(DataInThreads& data)
     //     keyboard.add_image(data.left_src, "left");
     //     keyboard.add_image(data.right_src, "right");
     // }
+    if (!data.left_src.empty() && !data.right_src.empty()) {
+        cv::namedWindow("left_corr", cv::WINDOW_NORMAL);
+        cv::namedWindow("right_corr", cv::WINDOW_NORMAL);
+        cv::imshow("left_corr", data.left_src);
+        cv::imshow("right_corr", data.right_src);
+        cv::waitKey(1);
+    }
 }
 
 void bi_preprocess(DataInThreads& data)
@@ -123,7 +123,6 @@ void bi_preprocess(DataInThreads& data)
     //     keyboard.add_image(data.left_corr, "left_corr");
     //     keyboard.add_image(data.right_corr, "right_corr");
     // }
-    // get_time(data);
 }
 
 void bi_recognize(DataInThreads& data)
@@ -195,8 +194,8 @@ int main(int argc, char* argv[])
     {
         // Timer timer(std::chrono::milliseconds(1000), get_fps);
         // timer.start();
-        AutoThread<DataInThreads> update_thread(nullptr, &update_preprocess, bi_update, should_exit);
-        AutoThread<DataInThreads> preprocess_thread(&update_preprocess, nullptr, bi_preprocess, should_exit);
+        AutoThread<DataInThreads> update_thread(nullptr, nullptr, bi_update, should_exit);
+        // AutoThread<DataInThreads> preprocess_thread(&update_preprocess, nullptr, bi_preprocess, should_exit);
         // AutoThread<DataInThreads> recognize_thread(&preprocess_recognize, &publishwithROS, bi_recognize, should_exit);
         // AutoThread<DataInThreads> publish_thread(&publishwithROS, nullptr, bi_publish, should_exit);
 
