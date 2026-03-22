@@ -91,10 +91,10 @@ void bi_update(DataInThreads& data)
         should_exit = true;
     }
 
-    auto now = std::chrono::high_resolution_clock::now();
-    auto duration = now.time_since_epoch();
-    auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(duration).count();
-    std::cout << "(" << data.left_timestamp << ", "  << data.right_timestamp << ", " << ms << ")" << std::endl;
+    // auto now = std::chrono::high_resolution_clock::now();
+    // auto duration = now.time_since_epoch();
+    // auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(duration).count();
+    // std::cout << "(" << data.left_timestamp << ", "  << data.right_timestamp << ", " << ms << ")" << std::endl;
 
     // if (!data.left_src.empty() && !data.right_src.empty()) {
     //     keyboard.add_image(data.left_src, "left");
