@@ -173,7 +173,7 @@ void MindVision::frame_update(){
 	// vector<UINT> TimestampH(2, 0), TimestampL(2, 0);
 
     for(int i = 0; i < CAMERA_NUM; i++){
-    	int getFailCode = CameraGetImageBuffer(hCamera[i],&sFrameInfo[i],&pbyBuffer[i],1000);
+    	int getFailCode = CameraGetImageBufferPriority(hCamera[i], &sFrameInfo[i], &pbyBuffer[i],1000, 1);
     	// if (i == 0) {
     	// 	std::cout << "右时间戳：" << sFrameInfo[i].uiTimeStamp << "  ";
     	// }
@@ -356,187 +356,14 @@ void MindVision::disableCapture() {
 	isCapturing = false;
 	cv.notify_all();
 }
-/************************************** 相机初始化 **************************************/
 
-ActL515::ActL515():
-align(RS2_STREAM_COLOR)
-{    
-	data = new unsigned short[640 * 480];
-}
-
-void ActL515::Init(void)
-{
-	#ifdef RECORD_VIDEO
-	cfg.enable_record_to_file("a.bag");
-	#endif
-	
-	#ifndef IFCAMERA
-	// cfg.enable_device_from_file("../src/cv/lib/d455/k2.bag");
-	cfg.enable_device_from_file(LOAD);
-
-	#else
-	//pipe.stop();
-	auto devices = ctx.query_devices();//获取设备列表
-	device_count = devices.size();					//获取传感器连接数量
-	cout << "device_count  " << device_count << endl;
-	while (!device_count)							//持续访问，直到有设备连接为止
-	{
-		devices = ctx.query_devices();
-		device_count = devices.size();
-		cout<<"device_count:" << device_count << endl;
-		cout <<"No device detected. Is it plugged in?\n";
-		// return;
-	}
-	// Get the first connected device
-	auto dev = devices[0];
-
-	// 打开指定序列号的相机
-	// const std::string L515_SERIAL_NUMBER_1 = "819612070740"; // d435
-	// const std::string L515_SERIAL_NUMBER_1 = "309622301037"; // d455
-	// cfg.enable_device(L515_SERIAL_NUMBER_1);
-
-	std::ifstream file("../src/camera_dk/modejson/l515.json");  //加载相机参数设置文件，保存相对路径
-	if (file.good())
-	{
-		std::string str((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
-
-		auto prof = cfg.resolve(pipe);
-		if (auto advanced_mode_dev = prof.get_device().as<rs2::serializable_device>())
-		{
-			advanced_mode_dev.load_json(str);
-		}
-		else
-		{
-			cout << "Current device doesn't support advanced-mode!\n";
-			return;
-		}
-	}
-	cout << "reading setting mode is OK" << endl; 
-
-	//-- Add desired streams to configuration
-	cfg.enable_stream(RS2_STREAM_DEPTH, DEPTH_WIDTH, DEPTH_HEIGHT, RS2_FORMAT_Z16, 30);         //使能深度相机输入流
-	//配置彩色图像流：分辨率640*480，图像格式：BGR， 帧率：30帧/秒
-	cfg.enable_stream(RS2_STREAM_COLOR, IMAGE_WIDTH, IMAGE_HEIGHT, RS2_FORMAT_BGR8, 30);		//使能彩色相机输入流
-	#endif
-
-    cout << "enable stream Ok ..\n";
-    rs2::pipeline_profile selection = pipe.start(cfg);
-    cout << "start cfg Ok ..\n"; 
-	
-	#ifdef IFCAMERA
-	auto colorSensors = selection.get_device().query_sensors()[1];
-	// colorSensors.set_option(RS2_OPTION_ENABLE_AUTO_EXPOSURE, 0); //zero is turn off
-	// colorSensors.set_option(RS2_OPTION_EXPOSURE, 650);
-	// colorSensors.set_option(RS2_OPTION_GAIN, 300);    										//设置曝光时间
-	// colorSensors.set_option(RS2_OPTION_WHITE_BALANCE, 4500);									//设置白平衡
-	cout << "set exposure OK ..\n";
-	#endif
-
-    //-- Wait for frames from the camera to settle
-	for (int i = 0; i < 5; i++)
-	{
-		//Drop several frames for auto-exposure
-		frameSet = pipe.wait_for_frames();
-	}
-
-    rs2::video_frame colorFrame = frameSet.get_color_frame();									//获取颜色帧
-	rs2::depth_frame alignedDepthFrame = frameSet.get_depth_frame();							//获取深度帧
-
-    rs2::stream_profile dprofile = alignedDepthFrame.get_profile();								//读取对齐深度帧参数
-    rs2::stream_profile cprofile = colorFrame.get_profile();									//读取对齐颜色帧参数
-    
-    rs2::video_stream_profile cvsprofile(cprofile);
-    color_intrin = cvsprofile.get_intrinsics();													//获取彩色相机内参
-
-    rs2::video_stream_profile dvsprofile(dprofile);
-    depth_intrin = dvsprofile.get_intrinsics();													//获取深度相机内参
-
-    depth2color_extrin = dprofile.get_extrinsics_to(cprofile);									//获取深度向彩色相机外参
-    color2depth_extrin = cprofile.get_extrinsics_to(dprofile);									//获取彩色向深度相机外参
-    cout << "Get intrinics ..\n";
-
-    cout << "Camera D455 init done ..\n";
-	cameraFlag = true;
-}
-
-
-void ActL515::Update()
-{
-	TickMeter tk;
-    tk.start();	
-    frameSet = pipe.wait_for_frames();//等待相机数据				
-	frameSet = align.process(frameSet);
-	
-    rs2::video_frame colorFrame = frameSet.get_color_frame();					//获取彩色帧
-
-    rs2::depth_frame alignedDepthFrame = frameSet.get_depth_frame();			//获取深度帧
-
-    srcImage = cv::Mat(cv::Size(IMAGE_WIDTH, IMAGE_HEIGHT), CV_8UC3, (void*)colorFrame.get_data(), cv::Mat::AUTO_STEP);	//将彩色图像数据存储在Mat矩阵中
-	
-    depthImage = cv::Mat(cv::Size(DEPTH_WIDTH, DEPTH_HEIGHT), CV_16UC1, (void*)alignedDepthFrame.get_data(), cv::Mat::AUTO_STEP);	//将深度图像数据存储在Mat矩阵中
-				
-	memcpy(data, alignedDepthFrame.get_data(), DEPTH_WIDTH * DEPTH_HEIGHT * 2);
-	tk.stop();			
-	cout << "update time:" << tk.getTimeMilli() << endl;	
-}
-
-//======================================================
-// getColorTexture
-// - Function is utilized to extract the RGB data from
-// a single point return R, G, and B values.
-// Normals are stored as RGB components and
-// correspond to the specific depth (XYZ) coordinate.
-// By taking these normals and converting them to
-// texture coordinates, the RGB components can be
-// "mapped" to each individual point (XYZ).
-//======================================================
-std::tuple<uint8_t, uint8_t, uint8_t> ActL515::GetColorTexture(rs2::video_frame texture, rs2::texture_coordinate Texture_XY)
-{
-	//-- Get Width and Height coordinates of texture
-	int width = texture.get_width();  // Frame width in pixels
-	int height = texture.get_height(); // Frame height in pixels
-
-	//-- Normals to Texture Coordinates conversion
-	int xValue = min(max(int(Texture_XY.u * width + .5f), 0), width - 1);
-	int yValue = min(max(int(Texture_XY.v * height + .5f), 0), height - 1);
-
-	int bytes = xValue * texture.get_bytes_per_pixel();   // Get # of bytes per pixel
-	int strides = yValue * texture.get_stride_in_bytes(); // Get line width in bytes
-	int textIndex = (bytes + strides);
-
-	const auto newTexture = reinterpret_cast<const uint8_t*>(texture.get_data());
-
-	//-- RGB components to save in tuple
-	int newText1 = newTexture[textIndex];
-	int newText2 = newTexture[textIndex + 1];
-	int newText3 = newTexture[textIndex + 2];
-
-	return std::tuple<uint8_t, uint8_t, uint8_t>(newText1, newText2, newText3);
-}
-
-// Mat ActD455::GetSrcImage()
-// {
-// 	return srcImage;
+// void MindVision::setCallbackFunc() {
+// 	CameraSetCallbackFunction(hCamera[0], camGrabCallback, 0, NULL);
 // }
-
-void ActL515::release(void)
-{
-	
-}
-
-void ActL515::GetCameraParam(rs2_intrinsics& _color_intrin, rs2_intrinsics& _depth_intrin, rs2_extrinsics& _depth2color_extrin, rs2_extrinsics& _color2depth_extrin, uint16_t* _data)
-{
-    _color_intrin = color_intrin;
-    _depth_intrin = depth_intrin;
-    _depth2color_extrin = depth2color_extrin;
-    _color2depth_extrin = color2depth_extrin;
-}
-
-ActL515::~ActL515()
-{    
-	delete[] data;
-	pipe.stop(); 
-}
+//
+// void MindVision::camGrabCallback() {
+//
+// }
 
 /***
  *            .,,       .,:;;iiiiiiiii;;:,,.     .,,
@@ -580,7 +407,7 @@ void MindVision::cameraSetAnalogGain(const int camera_idx, float gain)
 	float Xgain;
 	CameraGetAnalogGainX(hCamera[camera_idx], &Xgain);
     std::cout << "[相机" << camera_idx << "] 已设置增益值：" << Xgain << std::endl;
-	CameraSetTriggerMode(hCamera[camera_idx], 0);
+	CameraSetTriggerMode(hCamera[camera_idx], 2);
 	int Xmodel;
 	CameraGetTriggerMode(hCamera[camera_idx], &Xmodel);
 	std::cout << "[相机" << camera_idx << "] 已设置触发模式：" << Xmodel << std::endl;

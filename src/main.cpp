@@ -32,39 +32,28 @@
 #include "autoThread.hpp"
 #include "speed_calculating.hpp"
 #include "coordinate_transformation.hpp"
+#include "serial.hpp"
 
 #define GET_TIME
 
 using namespace std;
         
 atomic<bool> should_exit(false);
-// int fps_get=0;
-// std::mutex fpsmtx;
 
 MindVision mvcamera;
-// ActL515 l515_camera;
 DepthCal depth_cal;
 YOLOv8 *yolov8_left;
 YOLOv8 *yolov8_right;
-// YOLOv8 *yolov8_l515;
-// IGEV *igevpp;
 KeyboardHandler keyboard;
-cv::TickMeter tk;
 RateCalculator calculator;
+std::string device = "/dev/ttyUSB0";
+SerialPort serial(device, B115200);
 
 ThreadChannel<DataInThreads> update_preprocess;
 ThreadChannel<DataInThreads> preprocess_recognize;
 ThreadChannel<DataInThreads> recognize_depth;
 ThreadChannel<DataInThreads> publishwithROS;
 // std::shared_ptr<BinocularCameraNode> node;
-
-struct prevData{
-    uint64_t timestamp;
-    float x;
-    float y;
-    float z;
-};
-prevData prev_data = {0, 0 , 0, 0};
 
 void sigint_handler(int signum)
 {
@@ -76,11 +65,20 @@ void sigint_handler(int signum)
     recognize_depth.cond.notify_all();
     publishwithROS.cond.notify_all();
     mvcamera.disableCapture();
+    serial.stopSerial();
 }
 
-void bi_update(DataInThreads& data)
-{
+void bi_update(DataInThreads& data) {
     // std::call_once(MindVision::captureStartFlag, [](){ mvcamera.startSoftTrigger(); });
+    std::call_once(SerialPort::captureStartFlag_, []{serial.startTriggerThread();}
+);
+    {
+        std::unique_lock<std::mutex> lock(serial.mtx_);
+        serial.cv_.wait(lock,[]{return serial.triggerSignal_ || should_exit.load();});
+        data.triggerTimestamp = serial.triggerTimestamps_;
+        serial.triggerSignal_ = false;
+        // std::cout << data.triggerTimestamp << std::endl;
+    }
     mvcamera.frame_update();
     data.left_src = mvcamera.get_frame_l();
     data.right_src = mvcamera.get_frame_r();
@@ -90,23 +88,18 @@ void bi_update(DataInThreads& data)
         std::cout << "[Warning] 2个摄像机未成功连接!!!" << std::endl;
         should_exit = true;
     }
-
-    // auto now = std::chrono::high_resolution_clock::now();
-    // auto duration = now.time_since_epoch();
-    // auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(duration).count();
-    // std::cout << "(" << data.left_timestamp << ", "  << data.right_timestamp << ", " << ms << ")" << std::endl;
-
-    // if (!data.left_src.empty() && !data.right_src.empty()) {
-    //     keyboard.add_image(data.left_src, "left");
-    //     keyboard.add_image(data.right_src, "right");
-    // }
-//     if (!data.left_src.empty() && !data.right_src.empty()) {
-//         cv::namedWindow("left_corr", cv::WINDOW_NORMAL);
-//         cv::namedWindow("right_corr", cv::WINDOW_NORMAL);
-//         cv::imshow("left_corr", data.left_src);
-//         cv::imshow("right_corr", data.right_src);
-//         cv::waitKey(1);
-//     }
+    int fontFace = cv::FONT_HERSHEY_SIMPLEX; // 字体类型
+    double fontScale = 1.0;                  // 字体缩放比例
+    int thickness = 2;                       // 线条粗细
+    cv::Point textOrg(20, 50);               // 文字左下角的起始坐标 (x, y)
+    cv::Scalar color(0, 0, 255);
+    std::string triggerT = std::to_string(data.triggerTimestamp);
+    cv::putText(data.left_src, triggerT, textOrg, fontFace, fontScale, color, thickness);
+    cv::putText(data.right_src, triggerT, textOrg, fontFace, fontScale, color, thickness);
+    if (!data.left_src.empty() && !data.right_src.empty()) {
+        keyboard.add_image(data.left_src, "left");
+        keyboard.add_image(data.right_src, "right");
+    }
 }
 
 void bi_preprocess(DataInThreads& data)
@@ -180,33 +173,18 @@ int main(int argc, char* argv[])
     signal(SIGINT, sigint_handler);
     cudaSetDevice(0);
 
-    // const std::string modelPathDepth = "/home/pswaction/Action/CameraCode/binocular_camera/modejson/rt_model_simplified.engine";
     const std::string engine_file_path{"/home/pswaction/Action/CameraCode/binocular_camera/modejson/v11s_2617_fp16.engine"};
-    // igevpp = new IGEV(modelPathDepth);
-    // igevpp->make_pipe(true);
     yolov8_left = new YOLOv8(engine_file_path);
     yolov8_left->make_pipe(true);
     yolov8_right = new YOLOv8(engine_file_path);
     yolov8_right->make_pipe(true);
-    // yolov8_l515 = new YOLOv8(engine_file_path);
-    // yolov8_l515->make_pipe(true);
 
-    // if (!pipe666) {
-        // std::cerr << "Failed to open pipe to Python script" << std::endl;
-    // }
     {
-        // Timer timer(std::chrono::milliseconds(1000), get_fps);
-        // timer.start();
         AutoThread<DataInThreads> update_thread(nullptr, nullptr, bi_update, should_exit);
         // AutoThread<DataInThreads> preprocess_thread(&update_preprocess, nullptr, bi_preprocess, should_exit);
         // AutoThread<DataInThreads> recognize_thread(&preprocess_recognize, &publishwithROS, bi_recognize, should_exit);
         // AutoThread<DataInThreads> publish_thread(&publishwithROS, nullptr, bi_publish, should_exit);
 
-
-        // AutoThread<DataInThreads> update_thread(nullptr, &update_preprocess, bi_update, should_exit);
-        // AutoThread<DataInThreads> preprocess_thread(&update_preprocess, &preprocess_recognize, bi_preprocess, should_exit);
-        // AutoThread<DataInThreads> recognize_thread(&preprocess_recognize, &recognize_depth, bi_recognize, should_exit);
-        // AutoThread<DataInThreads> depth_thread(&recognize_depth, nullptr, bi_depth, should_exit);
         while(!should_exit.load())
         {
             std::this_thread::sleep_for(std::chrono::milliseconds(1));

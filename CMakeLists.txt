@@ -115,6 +115,8 @@ add_executable(binocular_camera
         src/igevpp_engine.cpp
         src/speed_calculating.cpp
         src/coordinate_transformation.cpp
+        include/serial.hpp
+        src/serial.cpp
 )
 
 

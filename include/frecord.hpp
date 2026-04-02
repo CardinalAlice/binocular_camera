@@ -130,6 +130,7 @@ struct DataInThreads
   std::vector<uint64_t> timestamps;
   uint64_t left_timestamp;
   uint64_t right_timestamp;
+  uint64_t triggerTimestamp;
 
   std::vector<det::Object> left_ball_objects;
   std::vector<det::Object> right_ball_objects;
