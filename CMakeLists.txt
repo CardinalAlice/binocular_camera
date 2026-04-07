@@ -57,6 +57,7 @@ set(TENSORRT_DIR /home/pswaction/TensorRT-10.10.0.31)
 set(realsense2_DIR /usr/share/realsense2)
 find_package(realsense2 REQUIRED)
 
+find_package(SFML 2 COMPONENTS graphics window system REQUIRED)
 ## 7) MVSDK
 # 假设本地路径 /home/action/MVSDK/lib 里含有 libMVSDK.so
 
@@ -140,7 +141,10 @@ target_link_libraries(binocular_camera
   ${OpenCV_LIBS}
   ${PCL_LIBRARIES}
   ${realsense2_LIBRARY}
-  
+
+    sfml-graphics
+    sfml-window
+    sfml-system
   # MVSDK
   # MVSDK
 )

@@ -66,6 +66,8 @@ void MindVision::camera_init(){
         // 获取相机的特性
         CameraGetCapability(hCamera[i], &tCapability[i]);
 
+    	CameraCommonCall(hCamera[i], "set_no_frame_buffer(true)", NULL, 0);
+
         // 手动分配图像内存
         g_pRgbBuffer[i] = (unsigned char*)malloc(tCapability[i].sResolutionRange.iHeightMax * tCapability[i].sResolutionRange.iWidthMax * 3);
         if (g_pRgbBuffer[i] == nullptr) {
