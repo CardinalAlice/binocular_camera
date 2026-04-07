@@ -20,6 +20,18 @@ class DepthCal
 public:
     DepthCal();
     ~DepthCal();
+    struct CameraIntrinsics {
+        double fx, fy, cx, cy;
+    };
+
+    struct Coordinates {
+        float x, y, z, o;
+    };
+
+    struct Results {
+        float disp, objLX, objLY, objRX, objRY;
+    };
+
     bool stereo_correction(const Mat& input_img_l, const Mat& input_img_r);
 
     bool stereo_match(const Mat& input_img_l, const Mat& input_img_r, Mat& disparity_matrix, cv::Size& cropped_size);
@@ -27,7 +39,12 @@ public:
     inline Mat get_disparity()const{return disparity_matrix;}
     inline Mat get_rectifyImageL()const{return rectifyImageL;}
     inline Mat get_rectifyImageR()const{return rectifyImageR;}
-    inline pcl::PointCloud<pcl::PointXYZ>::Ptr get_point_cloud()const{return point_cloud;}
+    CameraIntrinsics intrinsics_L = getIntrinsics(cameraMatrixL);
+    CameraIntrinsics intrinsics_R = getIntrinsics(cameraMatrixR);
+
+    Results calcDisp(cv::Rect2f &RectL, cv::Rect2f &RectR, CameraIntrinsics &intrinsics_L, CameraIntrinsics &intrinsics_R);
+    Coordinates calcCoor(Results& results);
+
 private:
     // 长基线相机的内参和畸变系数
     Mat cameraMatrixL = (Mat_<double>(3, 3) <<
@@ -50,21 +67,32 @@ private:
     0.0061754088641815, 0.0062009807160803, 0.999961705348519);
 
     // Recorder recorder3;
-    const double ball_diameter = 210; // 球的直径，单位mm
     const int imageWidth = 1920; // 原始图像的宽
     const int imageHeight = 1200; // 原始图像的高
-    const int blockSize = 9, mindisparity = 0, ndisparities = 64, img_channels = 3; // SGBM中的参数
+    double baseline = cv::norm(T);
+
     Size imageSize = Size(imageWidth, imageHeight);
     Mat Rl, Rr, Pl, Pr, Q;                  // 校正旋转矩阵R，投影矩阵P 重投影矩阵Q
     Rect validROIL, validROIR;              // 图像校正之后，会对图像进行裁剪，这里的validROI就是指裁剪之后的区域
     Mat mapLx, mapLy, mapRx, mapRy;         // 映射表
     Mat rectifyImageL, rectifyImageR;       // 矫正后的图像
     Mat disparity_matrix;                   // 计算出的视差矩阵
-    pcl::PointCloud<pcl::PointXYZ>::Ptr point_cloud; // 计算出的点云
 
     cv::cuda::GpuMat cu_mapRx, cu_mapRy, cu_mapLx, cu_mapLy;         //cuda加速的映射表
 
     void calculate_remapping_matrix(Size imageSize);
+    CameraIntrinsics getIntrinsics(const cv::Mat& K) {
+        return {
+            K.at<double>(0, 0),
+            K.at<double>(1, 1),
+            K.at<double>(0, 2),
+            K.at<double>(1, 2)
+        };
+    }
+    float calcBallCenterX(cv::Rect2f &Rect, CameraIntrinsics &Intrinsics);
+    float calcBallCenterY(cv::Rect2f &Rect, CameraIntrinsics &Intrinsics);
+    double solveTri_SAS(double side_a, double angle_A, double side_b);
+    double solveTri_SSS(double side_a, double side_b, double side_c);
 };
 
 #endif

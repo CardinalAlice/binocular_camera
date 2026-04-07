@@ -1,8 +1,8 @@
 #include "depth_calculating.hpp"
 #include <opencv2/imgproc.hpp>
-#include </home/pswaction/opencv/opencv_contrib/modules/ximgproc/include/opencv2/ximgproc.hpp>
+#include <opencv2/ximgproc.hpp>
 
-DepthCal::DepthCal():point_cloud(new PointCloud<pcl::PointXYZ>)
+DepthCal::DepthCal()
 // ,recorder3("校正帧率")
 {
     calculate_remapping_matrix(imageSize);
@@ -71,93 +71,60 @@ bool DepthCal::stereo_correction(const Mat& input_img_l, const Mat& input_img_r)
     }
 }
 
-/**
- * @brief 对图像进行立体匹配
- * @param input_img 输入左右相机图像
- * @param output_img 输出处理后的图像
- * @return 
- * @details 
-*/
-bool DepthCal::stereo_match(const Mat& input_img_l, const Mat& input_img_r,Mat& disparity_matrix,cv::Size& cropped_size){
-    if(input_img_l.empty() || input_img_r.empty()) return 1;
-    // 计算裁剪区域（左右各10%，上下各10%）
-    const double crop_ratio = 0.2;
-    const int original_width = input_img_l.cols;
-    const int original_height = input_img_l.rows;
-    const int new_width = static_cast<int>(original_width * (1 - crop_ratio));
-    const int new_height = static_cast<int>(original_height * (1 - crop_ratio));
-    const int x_start_l = (original_width - new_width) / 2;
-    const int y_start_l = (original_height - new_height) / 2;
-    const Rect roi_l(x_start_l, y_start_l, new_width, new_height);
+DepthCal::Results DepthCal::calcDisp(cv::Rect2f &RectL, cv::Rect2f &RectR, CameraIntrinsics &intrinsics_L, CameraIntrinsics &intrinsics_R) {
+    float objLX = calcBallCenterX(RectL, intrinsics_L);
+    float objRX = calcBallCenterX(RectR, intrinsics_R);
+    float objLY = calcBallCenterY(RectL, intrinsics_L);
+    float objRY = calcBallCenterY(RectR, intrinsics_R);
+    return {objLX - objRX, objLX, objLY, objRX, objRY};
+}
 
-    Mat cropped_left = input_img_l(roi_l).clone();
+float DepthCal::calcBallCenterX(cv::Rect2f &Rect, CameraIntrinsics &Intrinsics) {
+    double leftSide = solveTri_SAS(sqrt(pow(Intrinsics.cx, 2) + pow(Intrinsics.fx, 2)), atan2(Intrinsics.fx, Intrinsics.cx), Rect.x);
+    double ballAngle =
+        solveTri_SSS(
+            leftSide,
+            solveTri_SAS(sqrt(pow(imageWidth - Intrinsics.cx, 2) + pow(Intrinsics.fx, 2)), atan2(Intrinsics.fx, imageWidth - Intrinsics.cx), imageWidth - Rect.x - Rect.width),
+            Rect.width
+            );
+    double leftAngle = asin(Rect.x * sin(atan2(Intrinsics.fx, Intrinsics.cx)) / leftSide);
+    double centerAngle = leftAngle + ballAngle / 2;
+    double ballCenter = (sqrt(pow(Intrinsics.cx, 2) + pow(Intrinsics.fx, 2)) * sin(centerAngle) / sin(M_PI - centerAngle - atan2(Intrinsics.fx, Intrinsics.cx)));
 
-    // 处理右图的填充和裁剪
-    Mat right_padded;
-    int required_width = new_width;
-    int required_height = new_height;
+    return static_cast<float>(ballCenter);
+}
 
-    if (input_img_r.cols < required_width || input_img_r.rows < required_height) {
-        int top = 0, bottom = 0, left = 0, right_pad = 0;
-        if (input_img_r.rows < required_height) {
-            int pad = required_height - input_img_r.rows;
-            top = pad / 2;
-            bottom = pad - top;
-        }
-        if (input_img_r.cols < required_width) {
-            int pad = required_width - input_img_r.cols;
-            left = pad / 2;
-            right_pad = pad - left;
-        }
-        cv::copyMakeBorder(input_img_r, right_padded, top, bottom, left, right_pad, cv::BORDER_CONSTANT, cv::Scalar(0));
-    } else {
-        right_padded = input_img_r;
-    }
+float DepthCal::calcBallCenterY(cv::Rect2f &Rect, CameraIntrinsics &Intrinsics) {
+    double topSide = solveTri_SAS(sqrt(pow(Intrinsics.cy, 2) + pow(Intrinsics.fy, 2)), atan2(Intrinsics.fy, Intrinsics.cy), Rect.y);
+    double ballAngle =
+        solveTri_SSS(
+            topSide,
+            solveTri_SAS(sqrt(pow(imageHeight - Intrinsics.cy, 2) + pow(Intrinsics.fy, 2)), atan2(Intrinsics.fy, imageHeight - Intrinsics.cy), imageHeight - Rect.y - Rect.height),
+            Rect.height
+            );
+    double topAngle = asin(Rect.y * sin(atan2(Intrinsics.fy, Intrinsics.cy)) / topSide);
+    double centerAngle = topAngle + ballAngle / 2;
+    double ballCenter = (sqrt(pow(Intrinsics.cy, 2) + pow(Intrinsics.fy, 2)) * sin(centerAngle) / sin(M_PI - centerAngle - atan2(Intrinsics.fy, Intrinsics.cy)));
 
-    int x_start_r = (right_padded.cols - required_width) / 2;
-    int y_start_r = (right_padded.rows - required_height) / 2;
-    Rect roi_r(x_start_r, y_start_r, required_width, required_height);
-    Mat cropped_right = right_padded(roi_r).clone();
+    return static_cast<float>(ballCenter);
+}
 
-    cropped_size = cv::Size(new_width, new_height);
+DepthCal::Coordinates DepthCal::calcCoor(Results &results) {
+    float z = (intrinsics_L.fx + intrinsics_R.fx) / 2 * baseline / results.disp;
+    float x = (results.objLX - intrinsics_L.cx) * z / intrinsics_L.fx;
+    float y = (intrinsics_L.cy - results.objLY) * z / intrinsics_L.fy;
+    float transformX = x;
+    float transformY = 0.913545 * y + 0.406737 * z;
+    float transformZ = -0.406737 * y + 0.913545 * z;
+    float o = sqrt(pow(transformX, 2) + pow(transformY, 2) + pow(transformZ, 2));
+    return {transformX, transformY, transformZ, o};
+}
 
-    Ptr<cv::StereoSGBM> sgbm = cv::StereoSGBM::create(mindisparity, ndisparities, blockSize);
-    // disparity_matrix = Mat(imageWidth, imageHeight, CV_16SC1);
-    // 设置相关参数，核心参数调节在.hpp中
-    int P1 = 8 * img_channels * blockSize * blockSize;
-	int P2 = 32 * img_channels * blockSize * blockSize;
-	sgbm->setP1(P1);
-	sgbm->setP2(P2);
-	sgbm->setPreFilterCap(1);
-	sgbm->setUniquenessRatio(10);
-	sgbm->setSpeckleRange(0);
-	sgbm->setSpeckleWindowSize(100);
-	sgbm->setDisp12MaxDiff(-1);
-	sgbm->setMode(cv::StereoSGBM::MODE_SGBM_3WAY);
-    // 匹配计算视差，然后归一化进行显示
-	sgbm->compute(cropped_left, cropped_right, disparity_matrix);
-    // 使用WLS滤波器对视差图进行后处理
-    // cv::Ptr<cv::ximgproc::DisparityWLSFilter> wls_filter = cv::ximgproc::createDisparityWLSFilter(sgbm);
 
-    // 使用SGBM计算的右视差图
-    cv::Mat disparity_right;
-    sgbm->compute(cropped_right, cropped_left, disparity_right); // 计算右视差图
+double DepthCal::solveTri_SAS(double side_a, double angle_A, double side_b) {
+    return sqrt(pow(side_a, 2) + pow(side_b, 2) - 2 * side_a * side_b * cos(angle_A));
+}
 
-    // WLS滤波，过滤左视差图（disparity_matrix）并得到平滑结果
-    cv::Mat filtered_disparity;
-    // wls_filter->setLambda(8000);      // 设置lambda来控制平滑强度
-    // wls_filter->setSigmaColor(1.5);   // 设置sigma来控制边缘保持
-    // wls_filter->filter(disparity_matrix, cropped_left, filtered_disparity, disparity_right);
-
-    // 归一化视差图
-    cv::Mat disp8(filtered_disparity.rows, filtered_disparity.cols, CV_8UC1);
-    cv::normalize(filtered_disparity, disp8, 0, 255, cv::NORM_MINMAX, CV_8UC1);
-
-    // // 应用伪彩色映射
-    // cv::applyColorMap(disp8, disp8, cv::COLORMAP_JET);
-
-    // // 显示结果
-    // cv::imshow("Filtered Disparity", disp8);
-
-    return 1;
+double DepthCal::solveTri_SSS(double side_a, double side_b, double side_c) {
+    return acos((pow(side_a, 2) + pow(side_b, 2) - pow(side_c, 2)) / (2 * side_a * side_b));
 }

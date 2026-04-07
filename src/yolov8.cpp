@@ -388,7 +388,7 @@ void YOLOv8::draw_ball(const cv::Mat& image, std::vector<Object>& ball)
    }
 }
 
-void YOLOv8::dispart_calculate(DataInThreads& data, bool is_right) {
+void YOLOv8::dispart_calculate(DataInThreads& data, bool is_right, cv::Rect2f& rect) {
 
     HAJIMI manbo = {0, 0};
     cv::Mat img_CroppedL, img_CroppedR;
@@ -408,6 +408,9 @@ void YOLOv8::dispart_calculate(DataInThreads& data, bool is_right) {
         if(!data.right_ball_objects.empty() && !data.right_ball_objects[0].rect.empty())
         {
             cv::Rect2f rrf = data.right_ball_objects[0].rect;
+            rrf.x += manbo.dw;
+            rrf.y += manbo.dh;
+            rect = rrf;
             data.right_obj_x = rrf.x + rrf.width / 2 + manbo.dw;
             data.right_obj_y =  rrf.y + rrf.height / 2 + manbo.dh;
             oldrightx = static_cast<int>(data.right_obj_x);
@@ -446,6 +449,9 @@ void YOLOv8::dispart_calculate(DataInThreads& data, bool is_right) {
         if(!data.left_ball_objects.empty() && !data.left_ball_objects[0].rect.empty())
         {
             cv::Rect2f rlf = data.left_ball_objects[0].rect;
+            rlf.x += manbo.dw;
+            rlf.y += manbo.dh;
+            rect = rlf;
             data.left_obj_x = rlf.x + rlf.width / 2 + manbo.dw;
             data.left_obj_y =  rlf.y + rlf.height / 2 + manbo.dh;
             oldleftx = static_cast<int>(data.left_obj_x);

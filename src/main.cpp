@@ -73,59 +73,6 @@ void sigint_handler(int signum)
     serial.stopSerial();
 }
 
-int show_timestamps() {
-    std::string FONT_PATH = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf";
-    int FONT_SIZE = 128; // 字体大小
-
-    // 创建窗口 (宽度800，高度200)，并命名标题
-    sf::RenderWindow window(sf::VideoMode(1600, 400), "当前时间戳 (毫秒)");
-
-    // 限制帧率为 60 帧/秒，防止 CPU 占用过高
-    window.setFramerateLimit(1000);
-
-    // 加载字体
-    sf::Font font;
-    if (!font.loadFromFile(FONT_PATH)) {
-        std::cerr << "错误：无法加载字体！请检查 FONT_PATH 路径是否正确。" << std::endl;
-        return -1;
-    }
-
-    // 设置文本属性
-    sf::Text text;
-    text.setFont(font);
-    text.setCharacterSize(FONT_SIZE);
-    text.setFillColor(sf::Color::White); // 白字
-
-    // 主循环
-    while (window.isOpen() && !should_exit) {
-        // 处理窗口事件 (比如点击右上角的关闭按钮)
-        sf::Event event;
-        while (window.pollEvent(event)) {
-            if (event.type == sf::Event::Closed)
-                window.close();
-        }
-
-        // 获取当前毫秒级时间戳 (Unix Timestamp)
-        auto now = std::chrono::system_clock::now();
-        auto ms_epoch = std::chrono::duration_cast<std::chrono::milliseconds>(now.time_since_epoch()).count();
-
-        // 将时间戳转换为字符串
-        text.setString(std::to_string(ms_epoch));
-
-        // 将文本在窗口中居中对齐
-        sf::FloatRect textRect = text.getLocalBounds();
-        text.setOrigin(textRect.left + textRect.width / 2.0f, textRect.top + textRect.height / 2.0f);
-        text.setPosition(window.getSize().x / 2.0f, window.getSize().y / 2.0f);
-
-        // 渲染流程：清空为黑底 -> 绘制文字 -> 显示到屏幕
-        window.clear(sf::Color::Black); // 黑底
-        window.draw(text);
-        window.display();
-    }
-
-    return 0;
-}
-
 void bi_update(DataInThreads& data) {
     // std::call_once(MindVision::captureStartFlag, [](){ mvcamera.startSoftTrigger(); });
     std::call_once(SerialPort::captureStartFlag_, []{serial.startTriggerThread();}
@@ -181,17 +128,24 @@ void bi_preprocess(DataInThreads& data)
 
 void bi_recognize(DataInThreads& data)
 {
-    yolov8_left->dispart_calculate(data, LEFT);
-    yolov8_right->dispart_calculate(data, RIGHT);
-    // std::cout << "Recognize:" << "(" << data.left_timestamp << "," << data.right_timestamp << ")" << std::endl;
-    // yolov8_left->deal_stereo_roi(data, LEFT);
-    // yolov8_right->deal_stereo_roi(data, RIGHT);
+    cv::Rect2f rectL, rectR;
+    yolov8_left->dispart_calculate(data, LEFT, rectL);
+    yolov8_right->dispart_calculate(data, RIGHT, rectR);
+    DepthCal::Results results = depth_cal.calcDisp(rectL, rectR, depth_cal.intrinsics_L, depth_cal.intrinsics_R);
+    DepthCal::Coordinates coor = depth_cal.calcCoor(results);
+
+    {
+        std::cout << "calcBias: (" << coor.x << "," << coor.y << "," << coor.z << "," << coor.o << ")" << std::endl;
+
+    }
     // get_time(data);
-    //  cv::namedWindow("left_yolo", cv::WINDOW_NORMAL);
-    //  cv::namedWindow("right_yolo", cv::WINDOW_NORMAL);
-    //  cv::imshow("left_yolo", yolov8_left->res);
-    //  cv::imshow("right_yolo", yolov8_right->res);
-    // cv::waitKey(1);
+    {
+        cv::namedWindow("left_yolo", cv::WINDOW_NORMAL);
+        cv::namedWindow("right_yolo", cv::WINDOW_NORMAL);
+        cv::imshow("left_yolo", yolov8_left->res);
+        cv::imshow("right_yolo", yolov8_right->res);
+        cv::waitKey(1);
+    }
 }
 
 void bi_publish(DataInThreads& data) {
@@ -237,16 +191,13 @@ int main(int argc, char* argv[])
     yolov8_right = new YOLOv8(engine_file_path);
     yolov8_right->make_pipe(true);
 
-    std::thread showTimestamp(&show_timestamps);
-
     {
-        AutoThread<DataInThreads> update_thread(nullptr, nullptr, bi_update, should_exit);
-        // AutoThread<DataInThreads> preprocess_thread(&update_preprocess, nullptr, bi_preprocess, should_exit);
-        // AutoThread<DataInThreads> recognize_thread(&preprocess_recognize, &publishwithROS, bi_recognize, should_exit);
+        AutoThread<DataInThreads> update_thread(nullptr, &update_preprocess, bi_update, should_exit);
+        AutoThread<DataInThreads> preprocess_thread(&update_preprocess, &preprocess_recognize, bi_preprocess, should_exit);
+        AutoThread<DataInThreads> recognize_thread(&preprocess_recognize, nullptr, bi_recognize, should_exit);
         // AutoThread<DataInThreads> publish_thread(&publishwithROS, nullptr, bi_publish, should_exit);
 
-        while(!should_exit.load())
-        {
+        while(!should_exit.load()) {
             std::this_thread::sleep_for(std::chrono::milliseconds(1));
         }
     }
@@ -255,9 +206,6 @@ int main(int argc, char* argv[])
     delete yolov8_left;
     delete yolov8_right;
 
-    if (showTimestamp.joinable()) {
-        showTimestamp.join();
-    }
     // delete calculator;
     // delete yolov8_l515;
     // delete igevpp;

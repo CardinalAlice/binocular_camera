@@ -35,7 +35,7 @@ public:
 
     void detect_ball(const cv::Mat& image,std::vector<Object>& detected_balls);
     void deal_stereo_roi(DataInThreads& data, bool is_right);
-    void dispart_calculate(DataInThreads &data, bool is_right);
+    void dispart_calculate(DataInThreads &data, bool is_right, cv::Rect2f& rect);
     void make_pipe(bool warmup = true);
     cv::Mat  res;
 
