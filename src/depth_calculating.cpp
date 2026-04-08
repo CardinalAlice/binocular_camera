@@ -67,64 +67,7 @@ bool DepthCal::stereo_correction(const Mat& input_img_l, const Mat& input_img_r)
     //
     // namedWindow("concat_img", WINDOW_NORMAL);
     // imshow("concat_img", concat_img);
+    // cv::waitKey(1);
     return 1;
     }
-}
-
-DepthCal::Results DepthCal::calcDisp(cv::Rect2f &RectL, cv::Rect2f &RectR, CameraIntrinsics &intrinsics_L, CameraIntrinsics &intrinsics_R) {
-    float objLX = calcBallCenterX(RectL, intrinsics_L);
-    float objRX = calcBallCenterX(RectR, intrinsics_R);
-    float objLY = calcBallCenterY(RectL, intrinsics_L);
-    float objRY = calcBallCenterY(RectR, intrinsics_R);
-    return {objLX - objRX, objLX, objLY, objRX, objRY};
-}
-
-float DepthCal::calcBallCenterX(cv::Rect2f &Rect, CameraIntrinsics &Intrinsics) {
-    double leftSide = solveTri_SAS(sqrt(pow(Intrinsics.cx, 2) + pow(Intrinsics.fx, 2)), atan2(Intrinsics.fx, Intrinsics.cx), Rect.x);
-    double ballAngle =
-        solveTri_SSS(
-            leftSide,
-            solveTri_SAS(sqrt(pow(imageWidth - Intrinsics.cx, 2) + pow(Intrinsics.fx, 2)), atan2(Intrinsics.fx, imageWidth - Intrinsics.cx), imageWidth - Rect.x - Rect.width),
-            Rect.width
-            );
-    double leftAngle = asin(Rect.x * sin(atan2(Intrinsics.fx, Intrinsics.cx)) / leftSide);
-    double centerAngle = leftAngle + ballAngle / 2;
-    double ballCenter = (sqrt(pow(Intrinsics.cx, 2) + pow(Intrinsics.fx, 2)) * sin(centerAngle) / sin(M_PI - centerAngle - atan2(Intrinsics.fx, Intrinsics.cx)));
-
-    return static_cast<float>(ballCenter);
-}
-
-float DepthCal::calcBallCenterY(cv::Rect2f &Rect, CameraIntrinsics &Intrinsics) {
-    double topSide = solveTri_SAS(sqrt(pow(Intrinsics.cy, 2) + pow(Intrinsics.fy, 2)), atan2(Intrinsics.fy, Intrinsics.cy), Rect.y);
-    double ballAngle =
-        solveTri_SSS(
-            topSide,
-            solveTri_SAS(sqrt(pow(imageHeight - Intrinsics.cy, 2) + pow(Intrinsics.fy, 2)), atan2(Intrinsics.fy, imageHeight - Intrinsics.cy), imageHeight - Rect.y - Rect.height),
-            Rect.height
-            );
-    double topAngle = asin(Rect.y * sin(atan2(Intrinsics.fy, Intrinsics.cy)) / topSide);
-    double centerAngle = topAngle + ballAngle / 2;
-    double ballCenter = (sqrt(pow(Intrinsics.cy, 2) + pow(Intrinsics.fy, 2)) * sin(centerAngle) / sin(M_PI - centerAngle - atan2(Intrinsics.fy, Intrinsics.cy)));
-
-    return static_cast<float>(ballCenter);
-}
-
-DepthCal::Coordinates DepthCal::calcCoor(Results &results) {
-    float z = (intrinsics_L.fx + intrinsics_R.fx) / 2 * baseline / results.disp;
-    float x = (results.objLX - intrinsics_L.cx) * z / intrinsics_L.fx;
-    float y = (intrinsics_L.cy - results.objLY) * z / intrinsics_L.fy;
-    float transformX = x;
-    float transformY = 0.913545 * y + 0.406737 * z;
-    float transformZ = -0.406737 * y + 0.913545 * z;
-    float o = sqrt(pow(transformX, 2) + pow(transformY, 2) + pow(transformZ, 2));
-    return {transformX, transformY, transformZ, o};
-}
-
-
-double DepthCal::solveTri_SAS(double side_a, double angle_A, double side_b) {
-    return sqrt(pow(side_a, 2) + pow(side_b, 2) - 2 * side_a * side_b * cos(angle_A));
-}
-
-double DepthCal::solveTri_SSS(double side_a, double side_b, double side_c) {
-    return acos((pow(side_a, 2) + pow(side_b, 2) - pow(side_c, 2)) / (2 * side_a * side_b));
 }
