@@ -120,8 +120,8 @@ void bi_preprocess(DataInThreads& data)
 
 void bi_recognize(DataInThreads& data)
 {
-    yolov8_left->dispart_calculate(data, LEFT, rectL);
-    yolov8_right->dispart_calculate(data, RIGHT, rectR);
+    yolov8_left->dispart_calculate(data, LEFT);
+    yolov8_right->dispart_calculate(data, RIGHT);
 
     // get_time(data);
     // {
