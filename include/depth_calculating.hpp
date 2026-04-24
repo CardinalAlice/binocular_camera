@@ -8,6 +8,8 @@
 #include <pcl-1.13/pcl/pcl_base.h>
 #include <pcl-1.13/pcl/point_types.h>
 #include <frecord.hpp>
+#include <cuda_runtime.h>
+#include <opencv2/cudawarping.hpp>
 // #include <opencv2/cudawarping.hpp>
 
 
@@ -81,6 +83,9 @@ private:
     pcl::PointCloud<pcl::PointXYZ>::Ptr point_cloud; // 计算出的点云
 
     cv::cuda::GpuMat cu_mapRx, cu_mapRy, cu_mapLx, cu_mapLy;         //cuda加速的映射表
+    cv::cuda::Stream stream_left_ , stream_right_;
+    cv::cuda::GpuMat srcGpuMatL_, srcGpuMatR_;
+    cv::cuda::GpuMat dstGpuMatL_, dstGpuMatR_;
 
     void calculate_remapping_matrix(Size imageSize);
 };
