@@ -219,6 +219,8 @@ void MindVision::frame_update(){
   //   		std::cout << "读取" << i << "缓存区失败" << "，" << "失败代码为" << getFailCode << endl;
     	}
     }
+	frameGpu_L.upload(rgb_frame[0]);
+	frameGpu_R.upload(rgb_frame[1]);
 }
 
 /**
@@ -407,7 +409,7 @@ void MindVision::cameraSetAnalogGain(const int camera_idx, float gain)
 	float Xgain;
 	CameraGetAnalogGainX(hCamera[camera_idx], &Xgain);
     std::cout << "[相机" << camera_idx << "] 已设置增益值：" << Xgain << std::endl;
-	CameraSetTriggerMode(hCamera[camera_idx], 2);
+	CameraSetTriggerMode(hCamera[camera_idx], 0);
 	int Xmodel;
 	CameraGetTriggerMode(hCamera[camera_idx], &Xmodel);
 	std::cout << "[相机" << camera_idx << "] 已设置触发模式：" << Xmodel << std::endl;

@@ -64,6 +64,8 @@ public:
 	int                     fps_count=0;
 	inline static  std::once_flag	captureStartFlag;
 
+	cv::cuda::GpuMat frameGpu_L, frameGpu_R;
+
 private:
     unsigned char*          g_pRgbBuffer[CAMERA_NUM];       // 处理后数据缓存区
     int                     iCameraCounts = CAMERA_NUM;	    // 设备个数

@@ -33,6 +33,7 @@
 #include "speed_calculating.hpp"
 #include "coordinate_transformation.hpp"
 #include "serial.hpp"
+#include "yolo.hpp"
 
 #define GET_TIME
 
@@ -44,10 +45,12 @@ MindVision mvcamera;
 DepthCal depth_cal;
 YOLOv8 *yolov8_left;
 YOLOv8 *yolov8_right;
+YOLO *gpu_left;
+YOLO *gpu_right;
 KeyboardHandler keyboard;
 RateCalculator calculator;
-std::string device = "/dev/ttyUSB0";
-SerialPort serial(device, B115200);
+// std::string device = "/dev/ttyUSB0";
+// SerialPort serial(device, B115200);
 
 ThreadChannel<DataInThreads> update_preprocess;
 ThreadChannel<DataInThreads> preprocess_recognize;
@@ -65,20 +68,20 @@ void sigint_handler(int signum)
     recognize_depth.cond.notify_all();
     publishwithROS.cond.notify_all();
     mvcamera.disableCapture();
-    serial.stopSerial();
+    // serial.stopSerial();
 }
 
 void bi_update(DataInThreads& data) {
     // std::call_once(MindVision::captureStartFlag, [](){ mvcamera.startSoftTrigger(); });
-    std::call_once(SerialPort::captureStartFlag_, []{serial.startTriggerThread();}
-);
-    {
-        std::unique_lock<std::mutex> lock(serial.mtx_);
-        serial.cv_.wait(lock,[]{return serial.triggerSignal_ || should_exit.load();});
-        data.triggerTimestamp = serial.triggerTimestamps_;
-        serial.triggerSignal_ = false;
-        // std::cout << data.triggerTimestamp << std::endl;
-    }
+//     std::call_once(SerialPort::captureStartFlag_, []{serial.startTriggerThread();}
+// );
+//     {
+//         std::unique_lock<std::mutex> lock(serial.mtx_);
+//         serial.cv_.wait(lock,[]{return serial.triggerSignal_ || should_exit.load();});
+//         data.triggerTimestamp = serial.triggerTimestamps_;
+//         serial.triggerSignal_ = false;
+//         // std::cout << data.triggerTimestamp << std::endl;
+//     }
     mvcamera.frame_update();
     data.left_src = mvcamera.get_frame_l();
     data.right_src = mvcamera.get_frame_r();
@@ -88,18 +91,11 @@ void bi_update(DataInThreads& data) {
         std::cout << "[Warning] 2个摄像机未成功连接!!!" << std::endl;
         should_exit = true;
     }
-    int fontFace = cv::FONT_HERSHEY_SIMPLEX; // 字体类型
-    double fontScale = 1.0;                  // 字体缩放比例
-    int thickness = 2;                       // 线条粗细
-    cv::Point textOrg(20, 50);               // 文字左下角的起始坐标 (x, y)
-    cv::Scalar color(0, 0, 255);
-    std::string triggerT = std::to_string(data.triggerTimestamp);
-    cv::putText(data.left_src, triggerT, textOrg, fontFace, fontScale, color, thickness);
-    cv::putText(data.right_src, triggerT, textOrg, fontFace, fontScale, color, thickness);
-    if (!data.left_src.empty() && !data.right_src.empty()) {
-        keyboard.add_image(data.left_src, "left");
-        keyboard.add_image(data.right_src, "right");
-    }
+
+    // if (!data.left_src.empty() && !data.right_src.empty()) {
+    //     keyboard.add_image(data.left_src, "left");
+    //     keyboard.add_image(data.right_src, "right");
+    // }
 }
 
 void bi_preprocess(DataInThreads& data)
@@ -123,17 +119,19 @@ void bi_preprocess(DataInThreads& data)
 
 void bi_recognize(DataInThreads& data)
 {
-    yolov8_left->dispart_calculate(data, LEFT);
-    yolov8_right->dispart_calculate(data, RIGHT);
-    // std::cout << "Recognize:" << "(" << data.left_timestamp << "," << data.right_timestamp << ")" << std::endl;
-    // yolov8_left->deal_stereo_roi(data, LEFT);
-    // yolov8_right->deal_stereo_roi(data, RIGHT);
-    // get_time(data);
-    //  cv::namedWindow("left_yolo", cv::WINDOW_NORMAL);
-    //  cv::namedWindow("right_yolo", cv::WINDOW_NORMAL);
-    //  cv::imshow("left_yolo", yolov8_left->res);
-    //  cv::imshow("right_yolo", yolov8_right->res);
-    // cv::waitKey(1);
+    cv::cuda::GpuMat left, right;
+    cv::Mat left_pad, right_pad;
+    left.upload(data.left_corr);
+    right.upload(data.right_corr);
+    gpu_left->test(left, left_pad);
+    gpu_right->test(right, right_pad);
+    {
+        cv::namedWindow("left_yolo", cv::WINDOW_NORMAL);
+        cv::namedWindow("right_yolo", cv::WINDOW_NORMAL);
+        cv::imshow("left_yolo", left_pad);
+        cv::imshow("right_yolo", right_pad);
+        cv::waitKey(1);
+    }
 }
 
 void bi_publish(DataInThreads& data) {
@@ -179,10 +177,13 @@ int main(int argc, char* argv[])
     yolov8_right = new YOLOv8(engine_file_path);
     yolov8_right->make_pipe(true);
 
+    gpu_left = new YOLO(engine_file_path);
+    gpu_right = new YOLO(engine_file_path);
+
     {
-        AutoThread<DataInThreads> update_thread(nullptr, nullptr, bi_update, should_exit);
-        // AutoThread<DataInThreads> preprocess_thread(&update_preprocess, nullptr, bi_preprocess, should_exit);
-        // AutoThread<DataInThreads> recognize_thread(&preprocess_recognize, &publishwithROS, bi_recognize, should_exit);
+        AutoThread<DataInThreads> update_thread(nullptr, &update_preprocess, bi_update, should_exit);
+        AutoThread<DataInThreads> preprocess_thread(&update_preprocess, &preprocess_recognize, bi_preprocess, should_exit);
+        AutoThread<DataInThreads> recognize_thread(&preprocess_recognize, &publishwithROS, bi_recognize, should_exit);
         // AutoThread<DataInThreads> publish_thread(&publishwithROS, nullptr, bi_publish, should_exit);
 
         while(!should_exit.load())
@@ -194,6 +195,8 @@ int main(int argc, char* argv[])
     //释放资源
     delete yolov8_left;
     delete yolov8_right;
+    delete gpu_left;
+    delete gpu_right;
     // delete calculator;
     // delete yolov8_l515;
     // delete igevpp;

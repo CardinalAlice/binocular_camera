@@ -117,6 +117,10 @@ add_executable(binocular_camera
         src/coordinate_transformation.cpp
         include/serial.hpp
         src/serial.cpp
+        src/yolo.cpp
+        include/yolo.hpp
+        include/gpuBuffer.hpp
+        src/gpuBuffer.cpp
 )
 
 
