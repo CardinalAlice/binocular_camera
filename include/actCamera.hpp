@@ -63,6 +63,9 @@ public:
 	uint64_t				timestampTrans[CAMERA_NUM];
 	int                     fps_count=0;
 	inline static  std::once_flag	captureStartFlag;
+    std::mutex              triggerDoneMtx;
+    std::condition_variable triggerDoneCv;
+    bool                    triggerSignal = false;
 
 	cv::cuda::GpuMat frameGpu_L, frameGpu_R;
 
@@ -87,6 +90,7 @@ private:
 	int						arrivedThread = 0;
 	uint32_t				cycleBatch = 0;
 	int						syncTimeReadyCnt = 0;
+    int                     triggeredCameraCount_ = 0;
 
 	// Recorder recorder4;
     cv::TickMeter tk;
