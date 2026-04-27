@@ -37,6 +37,8 @@
 //输出文件路径
 #define FILE_PATH "./record/"
 
+class gpuBuffer;
+
 class frecord
 {
 public:
@@ -113,15 +115,17 @@ void Recorder::PushToRecord(T data, std::string dataName)
 struct DataInThreads
 {
   DataInThreads() = default;
-  ~DataInThreads() = default;
+  ~DataInThreads();
   DataInThreads(DataInThreads&& other) noexcept;
   DataInThreads& operator=(DataInThreads&& other) noexcept;
   DataInThreads(const DataInThreads& other);
   DataInThreads& operator=(const DataInThreads& other);
+  void releaseGpuSlot();
   cv::Mat left_src;
   cv::Mat right_src;
   cv::Mat left_corr;
   cv::Mat right_corr;
+  gpuBuffer* gpu_buffer_owner = nullptr;
   cv::cuda::GpuMat* left_src_gpu = nullptr;
   cv::cuda::GpuMat* right_src_gpu = nullptr;
   cv::cuda::GpuMat* left_corr_gpu = nullptr;

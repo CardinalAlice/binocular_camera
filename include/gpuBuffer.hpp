@@ -21,7 +21,7 @@ public:
     void releaseSlot(int slot_index);
     ImageGroup& getGroup(int slot_index);
 
-    static constexpr int kGroupCount = 8;
+    static constexpr int kGroupCount = 15;
     static constexpr int kImageWidth = 1920;
     static constexpr int kImageHeight = 1200;
     static constexpr int kImageType = CV_8UC3;
