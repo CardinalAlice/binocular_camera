@@ -23,6 +23,10 @@ public:
     DepthCal();
     ~DepthCal();
     bool stereo_correction(const Mat& input_img_l, const Mat& input_img_r);
+    bool stereo_correction(const cv::cuda::GpuMat& input_img_l,
+                           const cv::cuda::GpuMat& input_img_r,
+                           cv::cuda::GpuMat& output_img_l,
+                           cv::cuda::GpuMat& output_img_r);
 
     bool stereo_match(const Mat& input_img_l, const Mat& input_img_r, Mat& disparity_matrix, cv::Size& cropped_size);
 

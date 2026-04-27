@@ -122,10 +122,15 @@ struct DataInThreads
   cv::Mat right_src;
   cv::Mat left_corr;
   cv::Mat right_corr;
+  cv::cuda::GpuMat* left_src_gpu = nullptr;
+  cv::cuda::GpuMat* right_src_gpu = nullptr;
+  cv::cuda::GpuMat* left_corr_gpu = nullptr;
+  cv::cuda::GpuMat* right_corr_gpu = nullptr;
   cv::Mat left_resized;
   cv::Mat right_resized;
   cv::Point top_left;
   cv::Point top_right;
+  int gpu_slot = -1;
 
   std::vector<uint64_t> timestamps;
   uint64_t left_timestamp;

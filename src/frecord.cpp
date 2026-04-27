@@ -134,10 +134,15 @@ DataInThreads::DataInThreads(DataInThreads&& other) noexcept
       right_src(std::move(other.right_src)),
       left_corr(std::move(other.left_corr)),
       right_corr(std::move(other.right_corr)),
+      left_src_gpu(other.left_src_gpu),
+      right_src_gpu(other.right_src_gpu),
+      left_corr_gpu(other.left_corr_gpu),
+      right_corr_gpu(other.right_corr_gpu),
       left_resized(std::move(other.left_resized)),
       right_resized(std::move(other.right_resized)),
       top_left(std::move(other.top_left)),
       top_right(std::move(other.top_right)),
+      gpu_slot(other.gpu_slot),
       timestamps(std::move(other.timestamps)),
       left_timestamp(std::move(other.left_timestamp)),
       right_timestamp(std::move(other.right_timestamp)),
@@ -156,6 +161,11 @@ DataInThreads::DataInThreads(DataInThreads&& other) noexcept
       y(other.y),
       z(other.z)
 {
+    other.left_src_gpu = nullptr;
+    other.right_src_gpu = nullptr;
+    other.left_corr_gpu = nullptr;
+    other.right_corr_gpu = nullptr;
+    other.gpu_slot = -1;
     other.left_obj_x = 0;
     other.left_obj_y = 0;
     other.right_obj_x = 0;
@@ -175,10 +185,15 @@ DataInThreads& DataInThreads::operator=(DataInThreads&& other) noexcept
         right_src = std::move(other.right_src);
         left_corr = std::move(other.left_corr);
         right_corr = std::move(other.right_corr);
+        left_src_gpu = other.left_src_gpu;
+        right_src_gpu = other.right_src_gpu;
+        left_corr_gpu = other.left_corr_gpu;
+        right_corr_gpu = other.right_corr_gpu;
         left_resized = std::move(other.left_resized);
         right_resized = std::move(other.right_resized);
         top_left = std::move(other.top_left);
         top_right = std::move(other.top_right);
+        gpu_slot = other.gpu_slot;
         timestamps = std::move(other.timestamps);
         left_timestamp = std::move(other.left_timestamp);
         right_timestamp = std::move(other.right_timestamp);
@@ -198,6 +213,11 @@ DataInThreads& DataInThreads::operator=(DataInThreads&& other) noexcept
         y = other.y;
         z = other.z;
         
+        other.left_src_gpu = nullptr;
+        other.right_src_gpu = nullptr;
+        other.left_corr_gpu = nullptr;
+        other.right_corr_gpu = nullptr;
+        other.gpu_slot = -1;
         other.left_obj_x = 0;
         other.left_obj_y = 0;
         other.right_obj_x = 0;
@@ -217,10 +237,15 @@ DataInThreads::DataInThreads(const DataInThreads& other)
       right_src(other.right_src.clone()),
       left_corr(other.left_corr.clone()),
       right_corr(other.right_corr.clone()),
+      left_src_gpu(other.left_src_gpu),
+      right_src_gpu(other.right_src_gpu),
+      left_corr_gpu(other.left_corr_gpu),
+      right_corr_gpu(other.right_corr_gpu),
       left_resized(other.left_resized.clone()),
       right_resized(other.right_resized.clone()),
       top_left(other.top_left),
       top_right(other.top_right),
+      gpu_slot(other.gpu_slot),
       timestamps(other.timestamps),
       left_timestamp(std::move(other.left_timestamp)),
       right_timestamp(std::move(other.right_timestamp)),
@@ -248,10 +273,15 @@ DataInThreads& DataInThreads::operator=(const DataInThreads& other)
         right_src = other.right_src.clone();
         left_corr = other.left_corr.clone();
         right_corr = other.right_corr.clone();
+        left_src_gpu = other.left_src_gpu;
+        right_src_gpu = other.right_src_gpu;
+        left_corr_gpu = other.left_corr_gpu;
+        right_corr_gpu = other.right_corr_gpu;
         left_resized = other.left_resized.clone();
         right_resized = other.right_resized.clone();
         top_left = other.top_left;
         top_right = other.top_right;
+        gpu_slot = other.gpu_slot;
         timestamps = other.timestamps;
         left_timestamp = std::move(other.left_timestamp),
         right_timestamp = std::move(other.right_timestamp),
