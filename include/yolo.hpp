@@ -4,6 +4,7 @@
 #include "common.hpp"
 
 #include <string>
+#include <vector>
 #include <NvInfer.h>
 #include <opencv2/opencv.hpp>
 #include <opencv2/core/cuda_stream_accessor.hpp>
@@ -38,17 +39,22 @@ private:
     cv::cuda::GpuMat             letteredMat_;
     cv::cuda::GpuMat             resizedMat_;
     cv::cuda::GpuMat             preprocessTempMat_;
+    std::vector<cv::cuda::GpuMat> chw_rgb_;
+    det::PreParam                pparam_;
+    int                          num_labels_ = 1;
+    float                        score_thres_ = 0.70f;
 
 public:
-    void detectBall(const cv::cuda::GpuMat& image, cv::Rect2f& result);
-    void test(const cv::cuda::GpuMat& image, cv::Mat& dstImg);
+    void detectBall(const cv::cuda::GpuMat& image, cv::Rect& result);
+    void test(const cv::cuda::GpuMat& image, cv::Rect& result);
 
 
 private:
-    void preprocess(const cv::cuda::GpuMat& srcImg, cv::cuda::GpuMat& dstImg);
+    void preprocess(const cv::cuda::GpuMat& srcImg);
     void letterbox(const cv::cuda::GpuMat& srcImg);
-    void blobInGpu(cv::cuda::GpuMat& srcImg);
+    void blobInGpu(const cv::cuda::GpuMat& srcImg);
     void infer();
+    void postprocessBall(cv::Rect& result);
 };
 
 #endif //BINOCULAR_CAMERA_YOLOCUDA_HPP

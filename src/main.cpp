@@ -120,16 +120,24 @@ void bi_preprocess(DataInThreads& data)
 void bi_recognize(DataInThreads& data)
 {
     cv::cuda::GpuMat left, right;
-    cv::Mat left_pad, right_pad;
+    cv::Rect left_rect, right_rect;
     left.upload(data.left_corr);
     right.upload(data.right_corr);
-    gpu_left->test(left, left_pad);
-    gpu_right->test(right, right_pad);
+    gpu_left->test(left, left_rect);
+    gpu_right->test(right, right_rect);
     {
+        cv::Mat left_show = data.left_corr.clone();
+        cv::Mat right_show = data.right_corr.clone();
+        if (!left_rect.empty()) {
+            cv::rectangle(left_show, left_rect, cv::Scalar(0, 0, 255), 2);
+        }
+        if (!right_rect.empty()) {
+            cv::rectangle(right_show, right_rect, cv::Scalar(0, 0, 255), 2);
+        }
         cv::namedWindow("left_yolo", cv::WINDOW_NORMAL);
         cv::namedWindow("right_yolo", cv::WINDOW_NORMAL);
-        cv::imshow("left_yolo", left_pad);
-        cv::imshow("right_yolo", right_pad);
+        cv::imshow("left_yolo", left_show);
+        cv::imshow("right_yolo", right_show);
         cv::waitKey(1);
     }
 }
