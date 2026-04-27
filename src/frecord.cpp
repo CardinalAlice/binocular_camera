@@ -11,6 +11,7 @@
 ******************************************************************************
 */
 #include "frecord.hpp"
+#include "gpuBuffer.hpp"
 
 /// @brief 创建输出文件
 /// @param foldername 子文件夹名
@@ -128,12 +129,26 @@ void Recorder::PrintToFile()
     this->recordFile->recordfile << std::endl;
 }
 
+void DataInThreads::releaseGpuSlot()
+{
+  if (gpu_buffer_owner != nullptr && gpu_slot >= 0)
+  {
+    gpu_buffer_owner->releaseSlot(gpu_slot);
+  }
+  gpu_buffer_owner = nullptr;
+  gpu_slot = -1;
+  left_src_gpu = nullptr;
+  right_src_gpu = nullptr;
+  left_corr_gpu = nullptr;
+  right_corr_gpu = nullptr;
+}
 
 DataInThreads::DataInThreads(DataInThreads&& other) noexcept 
     : left_src(std::move(other.left_src)),
       right_src(std::move(other.right_src)),
       left_corr(std::move(other.left_corr)),
       right_corr(std::move(other.right_corr)),
+      gpu_buffer_owner(other.gpu_buffer_owner),
       left_src_gpu(other.left_src_gpu),
       right_src_gpu(other.right_src_gpu),
       left_corr_gpu(other.left_corr_gpu),
@@ -161,6 +176,7 @@ DataInThreads::DataInThreads(DataInThreads&& other) noexcept
       y(other.y),
       z(other.z)
 {
+    other.gpu_buffer_owner = nullptr;
     other.left_src_gpu = nullptr;
     other.right_src_gpu = nullptr;
     other.left_corr_gpu = nullptr;
@@ -178,13 +194,20 @@ DataInThreads::DataInThreads(DataInThreads&& other) noexcept
     other.z = 0.0f;
 }
 
+DataInThreads::~DataInThreads()
+{
+  releaseGpuSlot();
+}
+
 DataInThreads& DataInThreads::operator=(DataInThreads&& other) noexcept
 {
     if (this != &other) {
+        releaseGpuSlot();
         left_src = std::move(other.left_src);
         right_src = std::move(other.right_src);
         left_corr = std::move(other.left_corr);
         right_corr = std::move(other.right_corr);
+        gpu_buffer_owner = other.gpu_buffer_owner;
         left_src_gpu = other.left_src_gpu;
         right_src_gpu = other.right_src_gpu;
         left_corr_gpu = other.left_corr_gpu;
@@ -213,6 +236,7 @@ DataInThreads& DataInThreads::operator=(DataInThreads&& other) noexcept
         y = other.y;
         z = other.z;
         
+        other.gpu_buffer_owner = nullptr;
         other.left_src_gpu = nullptr;
         other.right_src_gpu = nullptr;
         other.left_corr_gpu = nullptr;
@@ -237,6 +261,7 @@ DataInThreads::DataInThreads(const DataInThreads& other)
       right_src(other.right_src.clone()),
       left_corr(other.left_corr.clone()),
       right_corr(other.right_corr.clone()),
+      gpu_buffer_owner(other.gpu_buffer_owner),
       left_src_gpu(other.left_src_gpu),
       right_src_gpu(other.right_src_gpu),
       left_corr_gpu(other.left_corr_gpu),
@@ -269,10 +294,12 @@ DataInThreads& DataInThreads::operator=(const DataInThreads& other)
 {
     if(this != &other)
     {
+        releaseGpuSlot();
         left_src = other.left_src.clone();
         right_src = other.right_src.clone();
         left_corr = other.left_corr.clone();
         right_corr = other.right_corr.clone();
+        gpu_buffer_owner = other.gpu_buffer_owner;
         left_src_gpu = other.left_src_gpu;
         right_src_gpu = other.right_src_gpu;
         left_corr_gpu = other.left_corr_gpu;

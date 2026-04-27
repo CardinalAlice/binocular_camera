@@ -73,6 +73,25 @@ void sigint_handler(int signum)
     // serial.stopSerial();
 }
 
+void showYOLORect(cv::cuda::GpuMat leftImg_d, cv::cuda::GpuMat rightImg_d, cv::Rect2f leftRect, cv::Rect2f rightRect) {
+    cv::Mat leftImg_h, rightImg_h;
+    leftImg_d.download(leftImg_h);
+    rightImg_d.download(rightImg_h);
+    if (!leftImg_h.empty())
+    {
+        cv::rectangle(leftImg_h, leftRect, cv::Scalar(0, 0, 255), 2);
+    }
+    if (!rightImg_h.empty())
+    {
+        cv::rectangle(rightImg_h, rightRect, cv::Scalar(0, 0, 255), 2);
+    }
+    cv::namedWindow("leftYolo", cv::WINDOW_NORMAL);
+    cv::namedWindow("rightYolo", cv::WINDOW_NORMAL);
+    cv::imshow("leftYolo", leftImg_h);
+    cv::imshow("rightYolo", rightImg_h);
+    cv::waitKey(1);
+}
+
 void bi_update(DataInThreads& data) {
     // std::call_once(MindVision::captureStartFlag, [](){ mvcamera.startSoftTrigger(); });
 //     std::call_once(SerialPort::captureStartFlag_, []{serial.startTriggerThread();}
@@ -92,6 +111,7 @@ void bi_update(DataInThreads& data) {
         return;
     }
     auto& group = gpu_buffer.getGroup(data.gpu_slot);
+    data.gpu_buffer_owner = &gpu_buffer;
     mvcamera.frameGpu_L.copyTo(group.left_src);
     mvcamera.frameGpu_R.copyTo(group.right_src);
     data.left_src_gpu = &group.left_src;
@@ -103,8 +123,7 @@ void bi_update(DataInThreads& data) {
     if (data.left_src_gpu == nullptr || data.right_src_gpu == nullptr ||
         data.left_src_gpu->empty() || data.right_src_gpu->empty()) {
         std::cout << "[Warning] 2个摄像机未成功连接!!!" << std::endl;
-        gpu_buffer.releaseSlot(data.gpu_slot);
-        data.gpu_slot = -1;
+        data.releaseGpuSlot();
         should_exit = true;
     }
 
@@ -120,8 +139,7 @@ void bi_preprocess(DataInThreads& data)
         data.left_corr_gpu == nullptr || data.right_corr_gpu == nullptr) {
         std::cout << "[Warning] GPU image pointers are not initialized in preprocess." << std::endl;
         gpu_buffer.releaseSlot(data.gpu_slot);
-        data.gpu_slot = -1;
-        should_exit = true;
+        data.releaseGpuSlot();
         return;
     }
     depth_cal.stereo_correction(
@@ -148,25 +166,21 @@ void bi_recognize(DataInThreads& data)
     cv::Rect left_rect, right_rect;
     if (data.left_corr_gpu == nullptr || data.right_corr_gpu == nullptr) {
         std::cout << "[Warning] Rectified GPU image pointers are not initialized." << std::endl;
-        gpu_buffer.releaseSlot(data.gpu_slot);
-        data.gpu_slot = -1;
         should_exit = true;
         return;
     }
     gpu_left->test(*data.left_corr_gpu, left_rect);
     gpu_right->test(*data.right_corr_gpu, right_rect);
+
+    showYOLORect(*data.left_corr_gpu, *data.right_corr_gpu, left_rect, right_rect);
+
     if (!left_rect.empty() || !right_rect.empty()) {
         std::cout << "left_rect=(" << left_rect.x << "," << left_rect.y << ","
                   << left_rect.width << "," << left_rect.height << ") "
                   << "right_rect=(" << right_rect.x << "," << right_rect.y << ","
                   << right_rect.width << "," << right_rect.height << ")" << std::endl;
     }
-    gpu_buffer.releaseSlot(data.gpu_slot);
-    data.gpu_slot = -1;
-    data.left_src_gpu = nullptr;
-    data.right_src_gpu = nullptr;
-    data.left_corr_gpu = nullptr;
-    data.right_corr_gpu = nullptr;
+    data.releaseGpuSlot();
 }
 
 void bi_publish(DataInThreads& data) {
@@ -185,7 +199,7 @@ void bi_publish(DataInThreads& data) {
         else
             calculator.Compensation_flag = false;
     }
-    else if ( calculator.Compensation_flag && calculator.empty_count < calculator.empty_limit) {
+    else if (calculator.Compensation_flag && calculator.empty_count < calculator.empty_limit) {
         calculator.calculateEmptydata(data.x, data.y, data.z, data.left_timestamp, v_x, v_y, v_z);
         fake_fps = -1;
         calculator.addData(data.x, data.y, data.z, data.left_timestamp);
