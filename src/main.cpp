@@ -34,6 +34,7 @@
 #include "coordinate_transformation.hpp"
 #include "serial.hpp"
 #include "yolo.hpp"
+#include "gpuBuffer.hpp"
 
 #define GET_TIME
 
@@ -47,6 +48,7 @@ YOLOv8 *yolov8_left;
 YOLOv8 *yolov8_right;
 YOLO *gpu_left;
 YOLO *gpu_right;
+gpuBuffer gpu_buffer;
 KeyboardHandler keyboard;
 RateCalculator calculator;
 // std::string device = "/dev/ttyUSB0";
@@ -83,12 +85,26 @@ void bi_update(DataInThreads& data) {
 //         // std::cout << data.triggerTimestamp << std::endl;
 //     }
     mvcamera.frame_update();
-    data.left_src = mvcamera.get_frame_l();
-    data.right_src = mvcamera.get_frame_r();
+    data.gpu_slot = gpu_buffer.acquireSlot();
+    if (data.gpu_slot < 0) {
+        std::cout << "[Warning] GPU image buffer pool exhausted." << std::endl;
+        should_exit = true;
+        return;
+    }
+    auto& group = gpu_buffer.getGroup(data.gpu_slot);
+    mvcamera.frameGpu_L.copyTo(group.left_src);
+    mvcamera.frameGpu_R.copyTo(group.right_src);
+    data.left_src_gpu = &group.left_src;
+    data.right_src_gpu = &group.right_src;
+    data.left_corr_gpu = &group.left_corr;
+    data.right_corr_gpu = &group.right_corr;
     data.left_timestamp = mvcamera.frameTimestamps[0] + mvcamera.timestampTrans[0] - 40;
     data.right_timestamp = mvcamera.frameTimestamps[1] + mvcamera.timestampTrans[1] - 40;
-    if (data.left_src.empty() || data.right_src.empty()) {
+    if (data.left_src_gpu == nullptr || data.right_src_gpu == nullptr ||
+        data.left_src_gpu->empty() || data.right_src_gpu->empty()) {
         std::cout << "[Warning] 2个摄像机未成功连接!!!" << std::endl;
+        gpu_buffer.releaseSlot(data.gpu_slot);
+        data.gpu_slot = -1;
         should_exit = true;
     }
 
@@ -100,9 +116,19 @@ void bi_update(DataInThreads& data) {
 
 void bi_preprocess(DataInThreads& data)
 {
-    depth_cal.stereo_correction(data.left_src,data.right_src);
-    data.left_corr = depth_cal.get_rectifyImageL();
-    data.right_corr = depth_cal.get_rectifyImageR();
+    if (data.left_src_gpu == nullptr || data.right_src_gpu == nullptr ||
+        data.left_corr_gpu == nullptr || data.right_corr_gpu == nullptr) {
+        std::cout << "[Warning] GPU image pointers are not initialized in preprocess." << std::endl;
+        gpu_buffer.releaseSlot(data.gpu_slot);
+        data.gpu_slot = -1;
+        should_exit = true;
+        return;
+    }
+    depth_cal.stereo_correction(
+        *data.left_src_gpu,
+        *data.right_src_gpu,
+        *data.left_corr_gpu,
+        *data.right_corr_gpu);
     // std::cout << "Preprocess:" << "(" << data.left_timestamp << "," << data.right_timestamp << ")" << std::endl;
     // if (!data.left_corr.empty() && !data.right_corr.empty()) {
     //     cv::namedWindow("left_corr", cv::WINDOW_NORMAL);
@@ -119,27 +145,28 @@ void bi_preprocess(DataInThreads& data)
 
 void bi_recognize(DataInThreads& data)
 {
-    cv::cuda::GpuMat left, right;
     cv::Rect left_rect, right_rect;
-    left.upload(data.left_corr);
-    right.upload(data.right_corr);
-    gpu_left->test(left, left_rect);
-    gpu_right->test(right, right_rect);
-    {
-        cv::Mat left_show = data.left_corr.clone();
-        cv::Mat right_show = data.right_corr.clone();
-        if (!left_rect.empty()) {
-            cv::rectangle(left_show, left_rect, cv::Scalar(0, 0, 255), 2);
-        }
-        if (!right_rect.empty()) {
-            cv::rectangle(right_show, right_rect, cv::Scalar(0, 0, 255), 2);
-        }
-        cv::namedWindow("left_yolo", cv::WINDOW_NORMAL);
-        cv::namedWindow("right_yolo", cv::WINDOW_NORMAL);
-        cv::imshow("left_yolo", left_show);
-        cv::imshow("right_yolo", right_show);
-        cv::waitKey(1);
+    if (data.left_corr_gpu == nullptr || data.right_corr_gpu == nullptr) {
+        std::cout << "[Warning] Rectified GPU image pointers are not initialized." << std::endl;
+        gpu_buffer.releaseSlot(data.gpu_slot);
+        data.gpu_slot = -1;
+        should_exit = true;
+        return;
     }
+    gpu_left->test(*data.left_corr_gpu, left_rect);
+    gpu_right->test(*data.right_corr_gpu, right_rect);
+    if (!left_rect.empty() || !right_rect.empty()) {
+        std::cout << "left_rect=(" << left_rect.x << "," << left_rect.y << ","
+                  << left_rect.width << "," << left_rect.height << ") "
+                  << "right_rect=(" << right_rect.x << "," << right_rect.y << ","
+                  << right_rect.width << "," << right_rect.height << ")" << std::endl;
+    }
+    gpu_buffer.releaseSlot(data.gpu_slot);
+    data.gpu_slot = -1;
+    data.left_src_gpu = nullptr;
+    data.right_src_gpu = nullptr;
+    data.left_corr_gpu = nullptr;
+    data.right_corr_gpu = nullptr;
 }
 
 void bi_publish(DataInThreads& data) {
@@ -191,7 +218,7 @@ int main(int argc, char* argv[])
     {
         AutoThread<DataInThreads> update_thread(nullptr, &update_preprocess, bi_update, should_exit);
         AutoThread<DataInThreads> preprocess_thread(&update_preprocess, &preprocess_recognize, bi_preprocess, should_exit);
-        AutoThread<DataInThreads> recognize_thread(&preprocess_recognize, &publishwithROS, bi_recognize, should_exit);
+        AutoThread<DataInThreads> recognize_thread(&preprocess_recognize, nullptr, bi_recognize, should_exit);
         // AutoThread<DataInThreads> publish_thread(&publishwithROS, nullptr, bi_publish, should_exit);
 
         while(!should_exit.load())

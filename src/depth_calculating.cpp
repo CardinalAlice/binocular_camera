@@ -73,6 +73,37 @@ bool DepthCal::stereo_correction(const Mat& input_img_l, const Mat& input_img_r)
     }
 }
 
+bool DepthCal::stereo_correction(const cv::cuda::GpuMat& input_img_l,
+                                 const cv::cuda::GpuMat& input_img_r,
+                                 cv::cuda::GpuMat& output_img_l,
+                                 cv::cuda::GpuMat& output_img_r) {
+    if (input_img_l.empty() || input_img_r.empty()) {
+        return false;
+    }
+
+    cv::cuda::remap(
+        input_img_l,
+        output_img_l,
+        cu_mapLx,
+        cu_mapLy,
+        INTER_LINEAR,
+        BORDER_CONSTANT,
+        Scalar(),
+        stream_left_);
+    cv::cuda::remap(
+        input_img_r,
+        output_img_r,
+        cu_mapRx,
+        cu_mapRy,
+        INTER_LINEAR,
+        BORDER_CONSTANT,
+        Scalar(),
+        stream_right_);
+    stream_left_.waitForCompletion();
+    stream_right_.waitForCompletion();
+    return true;
+}
+
 /**
  * @brief 对图像进行立体匹配
  * @param input_img 输入左右相机图像
