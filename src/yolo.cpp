@@ -3,6 +3,8 @@
 #include <NvInfer.h>
 #include <cassert>
 #include <fstream>
+#include <algorithm>
+#include <stdexcept>
 #include <NvInferPlugin.h>
 #include <opencv2/cudawarping.hpp>
 #include <opencv2/cudaarithm.hpp>
@@ -73,9 +75,40 @@ YOLO::YOLO(const std::string &engine_file_path) {
         }
     }
 
-    letteredMat_.create(640, 640, CV_8UC3);
-    resizedMat_.create(400, 640, CV_8UC3);
-    preprocessTempMat_.create(1200, 1920, CV_8UC3);
+    for (auto& binding : this->input_bindings) {
+        void* d_ptr = nullptr;
+        CHECK(cudaMalloc(&d_ptr, binding.size * binding.dsize));
+        this->device_ptrs.push_back(d_ptr);
+    }
+
+    for (auto& binding : this->output_bindings) {
+        void* d_ptr = nullptr;
+        void* h_ptr = nullptr;
+        size_t bytes = binding.size * binding.dsize;
+        CHECK(cudaMalloc(&d_ptr, bytes));
+        CHECK(cudaHostAlloc(&h_ptr, bytes, cudaHostAllocDefault));
+        this->device_ptrs.push_back(d_ptr);
+        this->host_ptrs.push_back(h_ptr);
+    }
+
+    if (!this->input_bindings.empty()) {
+        const auto& input_binding = this->input_bindings.front();
+        if (input_binding.dsize != sizeof(float)) {
+            throw std::runtime_error("YOLO preprocessing only supports float input tensors.");
+        }
+    }
+
+    inferMat_.create(inferSize_, CV_32FC3);
+    letteredMat_.create(inferSize_, CV_8UC3);
+    resizedMat_.create(inferSize_, CV_8UC3);
+    preprocessTempMat_.create(inferSize_, CV_8UC3);
+
+    float* d_input_ptr = static_cast<float*>(this->device_ptrs[0]);
+    int area = inferSize_.height * inferSize_.width;
+    chw_rgb_.reserve(3);
+    chw_rgb_.emplace_back(inferSize_, CV_32FC1, d_input_ptr + 0 * area);
+    chw_rgb_.emplace_back(inferSize_, CV_32FC1, d_input_ptr + 1 * area);
+    chw_rgb_.emplace_back(inferSize_, CV_32FC1, d_input_ptr + 2 * area);
 }
 
 YOLO::~YOLO() {
@@ -98,44 +131,87 @@ YOLO::~YOLO() {
         CHECK(cudaStreamDestroy(this->stream_));
         this->stream_ = nullptr;
     }
+
+    for (auto& ptr : this->device_ptrs) {
+        if (ptr) {
+            CHECK(cudaFree(ptr));
+        }
+    }
+    for (auto& ptr : this->host_ptrs) {
+        if (ptr) {
+            CHECK(cudaFreeHost(ptr));
+        }
+    }
 }
 
-void YOLO::detectBall(const cv::cuda::GpuMat &image, cv::Rect2f &result) {
-
+void YOLO::detectBall(const cv::cuda::GpuMat &image, cv::Rect &result) {
+    result = cv::Rect();
+    preprocess(image);
+    infer();
+    postprocessBall(result);
 }
 
-void YOLO::preprocess(const cv::cuda::GpuMat &srcImg, cv::cuda::GpuMat &dstImg) {
+void YOLO::preprocess(const cv::cuda::GpuMat &srcImg) {
+    if (srcImg.empty()) {
+        throw std::invalid_argument("YOLO::preprocess received an empty image.");
+    }
+    if (srcImg.type() != CV_8UC3) {
+        throw std::invalid_argument("YOLO::preprocess expects a CV_8UC3 image.");
+    }
+    if (this->device_ptrs.empty()) {
+        throw std::runtime_error("YOLO input bindings are not allocated.");
+    }
 
-}
+    if (!this->input_bindings.empty()) {
+        const std::string& name = this->input_bindings.front().name;
+        this->context->setInputShape(
+            name.c_str(),
+            nvinfer1::Dims4(1, 3, inferSize_.height, inferSize_.width));
+    }
 
-void YOLO::letterbox(const cv::cuda::GpuMat &srcImg) {
-    float scale = std::min((float)inferSize_.width / (float)srcSize_.width, (float)inferSize_.height / (float)srcSize_.height);
-    int resizeWidth = std::round(srcImg.size().width * scale);
-    int resizeHeight = std::round(srcImg.size().height * scale);
-
-    cv::cuda::resize(srcImg, resizedMat_, cv::Size(resizeWidth, resizeHeight), scale, scale, 1, cv_stream_);
-
-    int right = inferSize_.width - resizeWidth;
-    int bottom = inferSize_.height - resizeHeight;
-    cv::cuda::copyMakeBorder(resizedMat_, letteredMat_, 0, bottom, 0, right, cv::BORDER_CONSTANT, cv::Scalar(114, 114, 114), cv_stream_);
+    letterbox(srcImg);
     blobInGpu(letteredMat_);
 }
 
-void YOLO::blobInGpu(cv::cuda::GpuMat &srcImg) {
-    // BGR -> RGB
-    cv::cuda::cvtColor(srcImg, srcImg, cv::COLOR_BGR2RGB, 0, cv_stream_);
-    // Normal
-    srcImg.convertTo(srcImg, CV_32FC3, 1.f / 255.f, cv_stream_);
+void YOLO::letterbox(const cv::cuda::GpuMat &srcImg) {
+    float scale = std::min(
+        static_cast<float>(inferSize_.width) / static_cast<float>(srcImg.cols),
+        static_cast<float>(inferSize_.height) / static_cast<float>(srcImg.rows));
+    int resizeWidth = std::round(srcImg.cols * scale);
+    int resizeHeight = std::round(srcImg.rows * scale);
 
-    float* d_input_ptr = (float*)this->device_ptrs[0];
-    int area = inferSize_.height * inferSize_.width;
+    float dw = (inferSize_.width - resizeWidth) / 2.0f;
+    float dh = (inferSize_.height - resizeHeight) / 2.0f;
+    int top = std::round(dh - 0.1f);
+    int bottom = std::round(dh + 0.1f);
+    int left = std::round(dw - 0.1f);
+    int right = std::round(dw + 0.1f);
 
-    std::vector<cv::cuda::GpuMat> chw_rgb;
-    chw_rgb.emplace_back(inferSize_, CV_32FC1, d_input_ptr + 2 * area);
-    chw_rgb.emplace_back(inferSize_, CV_32FC1, d_input_ptr + 1 * area);
-    chw_rgb.emplace_back(inferSize_, CV_32FC1, d_input_ptr + 0 * area);
+    cv::cuda::GpuMat resized_roi = resizedMat_(cv::Rect(0, 0, resizeWidth, resizeHeight));
+    cv::cuda::resize(
+        srcImg,
+        resized_roi,
+        cv::Size(resizeWidth, resizeHeight),
+        0.0,
+        0.0,
+        cv::INTER_LINEAR,
+        cv_stream_);
 
-    cv::cuda::split(srcImg, chw_rgb, cv_stream_);
+    letteredMat_.setTo(cv::Scalar(114, 114, 114), cv_stream_);
+    cv::cuda::GpuMat letterbox_roi = letteredMat_(cv::Rect(left, top, resizeWidth, resizeHeight));
+    resized_roi.copyTo(letterbox_roi, cv_stream_);
+
+    pparam_.ratio = 1.0f / scale;
+    pparam_.dw = dw;
+    pparam_.dh = dh;
+    pparam_.width = static_cast<float>(srcImg.cols);
+    pparam_.height = static_cast<float>(srcImg.rows);
+}
+
+void YOLO::blobInGpu(const cv::cuda::GpuMat &srcImg) {
+    cv::cuda::cvtColor(srcImg, preprocessTempMat_, cv::COLOR_BGR2RGB, 0, cv_stream_);
+    preprocessTempMat_.convertTo(inferMat_, CV_32FC3, 1.f / 255.f, 0.0, cv_stream_);
+    cv::cuda::split(inferMat_, chw_rgb_, cv_stream_);
 }
 
 void YOLO::infer() {
@@ -170,7 +246,69 @@ void YOLO::infer() {
     CHECK(cudaStreamSynchronize(this->stream_));
 }
 
-void YOLO::test(const cv::cuda::GpuMat &srcImg, cv::Mat &dstImg) {
-    letterbox(srcImg);
-    inferMat_.download(dstImg);
+void YOLO::postprocessBall(cv::Rect& result) {
+    result = cv::Rect();
+    if (this->host_ptrs.empty() || this->output_bindings.empty()) {
+        return;
+    }
+
+    std::vector<cv::Rect> bboxes;
+    std::vector<float> scores;
+
+    const auto num_channels = this->output_bindings[0].dims.d[1];
+    const auto num_anchors = this->output_bindings[0].dims.d[2];
+
+    float* ptr = static_cast<float*>(this->host_ptrs[0]);
+    cv::Mat output(num_channels, num_anchors, CV_32F, ptr);
+    output = output.t();
+
+    const float dw = this->pparam_.dw;
+    const float dh = this->pparam_.dh;
+    const float w = this->pparam_.width;
+    const float h = this->pparam_.height;
+    const float r = this->pparam_.ratio;
+
+    for (int i = 0; i < num_anchors; ++i) {
+        float* row_ptr = output.ptr<float>(i);
+        float x_center = row_ptr[0] - dw;
+        float y_center = row_ptr[1] - dh;
+        float box_w = row_ptr[2];
+        float box_h = row_ptr[3];
+
+        float* scores_ptr = row_ptr + 4;
+        float* max_s_ptr = std::max_element(scores_ptr, scores_ptr + num_labels_);
+        float score = *max_s_ptr;
+        if (score < score_thres_) {
+            continue;
+        }
+
+        float x0 = std::clamp((x_center - 0.5f * box_w) * r, 0.f, w);
+        float y0 = std::clamp((y_center - 0.5f * box_h) * r, 0.f, h);
+        float x1 = std::clamp((x_center + 0.5f * box_w) * r, 0.f, w);
+        float y1 = std::clamp((y_center + 0.5f * box_h) * r, 0.f, h);
+
+        cv::Rect bbox(
+            static_cast<int>(x0),
+            static_cast<int>(y0),
+            static_cast<int>(x1 - x0),
+            static_cast<int>(y1 - y0));
+        if (bbox.width <= 0 || bbox.height <= 0) {
+            continue;
+        }
+
+        bboxes.push_back(bbox);
+        scores.push_back(score);
+    }
+
+    if (bboxes.empty()) {
+        return;
+    }
+
+    auto best_it = std::max_element(scores.begin(), scores.end());
+    int best_idx = static_cast<int>(std::distance(scores.begin(), best_it));
+    result = bboxes[best_idx];
+}
+
+void YOLO::test(const cv::cuda::GpuMat &srcImg, cv::Rect &result) {
+    detectBall(srcImg, result);
 }
