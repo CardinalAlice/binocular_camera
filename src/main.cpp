@@ -93,10 +93,14 @@ void showYOLORect(cv::cuda::GpuMat leftImg_d, cv::cuda::GpuMat rightImg_d, cv::R
 void bi_update(DataInThreads& data) {
     std::call_once(MindVision::captureStartFlag, [](){ mvcamera.startSoftTrigger(); });
     {
-        
+        std::unique_lock<std::mutex> lock(mvcamera.triggerDoneMtx);
+        mvcamera.triggerDoneCv.wait(lock, []{
+            return mvcamera.triggerSignal || should_exit.load();
+        });
+        mvcamera.triggerSignal = false;
+        mvcamera.triggerDoneCv.notify_all();
     }
-//     std::call_once(SerialPort::captureStartFlag_, []{serial.startTriggerThread();}
-// );
+//     std::call_once(SerialPort::captureStartFlag_, []{serial.startTriggerThread(); });
 //     {
 //         std::unique_lock<std::mutex> lock(serial.mtx_);
 //         serial.cv_.wait(lock,[]{return serial.triggerSignal_ || should_exit.load();});
@@ -173,7 +177,7 @@ void bi_recognize(DataInThreads& data)
     gpu_left->test(*data.left_corr_gpu, left_rect);
     gpu_right->test(*data.right_corr_gpu, right_rect);
 
-    showYOLORect(*data.left_corr_gpu, *data.right_corr_gpu, left_rect, right_rect, "Yolo");
+    // showYOLORect(*data.left_corr_gpu, *data.right_corr_gpu, left_rect, right_rect, "Yolo");
 
     if (!left_rect.empty() || !right_rect.empty()) {
         std::cout << "left_rect=(" << left_rect.x << "," << left_rect.y << ","

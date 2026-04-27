@@ -340,7 +340,29 @@ void MindVision::camTriggerFunc(int camIndex) {
 		if (!isCapturing) {
 			break;
 		}
-		CameraSoftTrigger(hCamera[camIndex]);
+        {
+            std::unique_lock<std::mutex> lock(triggerDoneMtx);
+            triggerDoneCv.wait(lock, [this] {
+                return !triggerSignal || !isCapturing.load();
+            });
+        }
+        if (!isCapturing) {
+            break;
+        }
+		const auto status = CameraSoftTrigger(hCamera[camIndex]);
+        if (status == CAMERA_STATUS_SUCCESS) {
+            get_time(camIndex);
+            triggerTimestamps[camIndex] = timestamps[camIndex];
+            std::lock_guard<std::mutex> lock(triggerDoneMtx);
+            triggeredCameraCount_++;
+            if (triggeredCameraCount_ == CAMERA_NUM) {
+                triggeredCameraCount_ = 0;
+                triggerSignal = true;
+                triggerDoneCv.notify_one();
+            }
+        } else {
+            std::cout << "相机" << camIndex << "软触发失败，状态码：" << status << std::endl;
+        }
 	}
 }
 
@@ -348,6 +370,11 @@ void MindVision::startSoftTrigger() {
 	isCapturing = true;
 	arrivedThread = 0;
 	cycleBatch = 0;
+    {
+        std::lock_guard<std::mutex> lock(triggerDoneMtx);
+        triggeredCameraCount_ = 0;
+        triggerSignal = false;
+    }
 
 	for (int i = 0; i < CAMERA_NUM; i++) {
 		captureThread.emplace_back([this](int index){camTriggerFunc(index);} , i);
@@ -357,6 +384,7 @@ void MindVision::startSoftTrigger() {
 void MindVision::disableCapture() {
 	isCapturing = false;
 	cv.notify_all();
+    triggerDoneCv.notify_all();
 }
 
 // void MindVision::setCallbackFunc() {
@@ -409,7 +437,7 @@ void MindVision::cameraSetAnalogGain(const int camera_idx, float gain)
 	float Xgain;
 	CameraGetAnalogGainX(hCamera[camera_idx], &Xgain);
     std::cout << "[相机" << camera_idx << "] 已设置增益值：" << Xgain << std::endl;
-	CameraSetTriggerMode(hCamera[camera_idx], 0);
+	CameraSetTriggerMode(hCamera[camera_idx], 1);
 	int Xmodel;
 	CameraGetTriggerMode(hCamera[camera_idx], &Xmodel);
 	std::cout << "[相机" << camera_idx << "] 已设置触发模式：" << Xmodel << std::endl;
