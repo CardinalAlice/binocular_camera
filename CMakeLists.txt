@@ -103,7 +103,7 @@ include_directories(
 # =========================================
 #file(GLOB SOURCE_LIST "${CMAKE_SOURCE_DIR}/src/*.cpp")
 
-#add_executable(binocular_camera src/frecord.cpp ${SOURCE_LIST})
+# add_executable(binocular_camera src/frecord.cpp ${SOURCE_LIST})
 
 add_executable(binocular_camera
         src/main.cpp
@@ -115,12 +115,10 @@ add_executable(binocular_camera
         src/igevpp_engine.cpp
         src/speed_calculating.cpp
         src/coordinate_transformation.cpp
-        include/serial.hpp
         src/serial.cpp
         src/yolo.cpp
-        include/yolo.hpp
-        include/gpuBuffer.hpp
         src/gpuBuffer.cpp
+        src/keyboardGpu.cpp
 )
 
 

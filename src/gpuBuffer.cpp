@@ -38,3 +38,5 @@ gpuBuffer::ImageGroup& gpuBuffer::getGroup(int slot_index) {
     }
     return groups_[slot_index];
 }
+
+

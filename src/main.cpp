@@ -44,8 +44,6 @@ atomic<bool> should_exit(false);
 
 MindVision mvcamera;
 DepthCal depth_cal;
-YOLOv8 *yolov8_left;
-YOLOv8 *yolov8_right;
 YOLO *gpu_left;
 YOLO *gpu_right;
 gpuBuffer gpu_buffer;
@@ -73,7 +71,7 @@ void sigint_handler(int signum)
     // serial.stopSerial();
 }
 
-void showYOLORect(cv::cuda::GpuMat leftImg_d, cv::cuda::GpuMat rightImg_d, cv::Rect2f leftRect, cv::Rect2f rightRect) {
+void showYOLORect(cv::cuda::GpuMat leftImg_d, cv::cuda::GpuMat rightImg_d, cv::Rect2f leftRect, cv::Rect2f rightRect, string name) {
     cv::Mat leftImg_h, rightImg_h;
     leftImg_d.download(leftImg_h);
     rightImg_d.download(rightImg_h);
@@ -85,15 +83,18 @@ void showYOLORect(cv::cuda::GpuMat leftImg_d, cv::cuda::GpuMat rightImg_d, cv::R
     {
         cv::rectangle(rightImg_h, rightRect, cv::Scalar(0, 0, 255), 2);
     }
-    cv::namedWindow("leftYolo", cv::WINDOW_NORMAL);
-    cv::namedWindow("rightYolo", cv::WINDOW_NORMAL);
-    cv::imshow("leftYolo", leftImg_h);
-    cv::imshow("rightYolo", rightImg_h);
+    cv::namedWindow("left_" + name, cv::WINDOW_NORMAL);
+    cv::namedWindow("right_" + name, cv::WINDOW_NORMAL);
+    cv::imshow("left_" + name, leftImg_h);
+    cv::imshow("right_" + name, rightImg_h);
     cv::waitKey(1);
 }
 
 void bi_update(DataInThreads& data) {
-    // std::call_once(MindVision::captureStartFlag, [](){ mvcamera.startSoftTrigger(); });
+    std::call_once(MindVision::captureStartFlag, [](){ mvcamera.startSoftTrigger(); });
+    {
+        
+    }
 //     std::call_once(SerialPort::captureStartFlag_, []{serial.startTriggerThread();}
 // );
 //     {
@@ -172,7 +173,7 @@ void bi_recognize(DataInThreads& data)
     gpu_left->test(*data.left_corr_gpu, left_rect);
     gpu_right->test(*data.right_corr_gpu, right_rect);
 
-    showYOLORect(*data.left_corr_gpu, *data.right_corr_gpu, left_rect, right_rect);
+    showYOLORect(*data.left_corr_gpu, *data.right_corr_gpu, left_rect, right_rect, "Yolo");
 
     if (!left_rect.empty() || !right_rect.empty()) {
         std::cout << "left_rect=(" << left_rect.x << "," << left_rect.y << ","
@@ -221,10 +222,6 @@ int main(int argc, char* argv[])
     cudaSetDevice(0);
 
     const std::string engine_file_path{"/home/pswaction/Action/CameraCode/binocular_camera/modejson/v11s_2617_fp16.engine"};
-    yolov8_left = new YOLOv8(engine_file_path);
-    yolov8_left->make_pipe(true);
-    yolov8_right = new YOLOv8(engine_file_path);
-    yolov8_right->make_pipe(true);
 
     gpu_left = new YOLO(engine_file_path);
     gpu_right = new YOLO(engine_file_path);
@@ -242,8 +239,6 @@ int main(int argc, char* argv[])
     }
 
     //释放资源
-    delete yolov8_left;
-    delete yolov8_right;
     delete gpu_left;
     delete gpu_right;
     // delete calculator;
