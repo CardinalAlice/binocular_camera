@@ -136,11 +136,11 @@ void bi_recognize(DataInThreads& data)
     // yolov8_left->deal_stereo_roi(data, LEFT);
     // yolov8_right->deal_stereo_roi(data, RIGHT);
     // get_time(data);
-    //  cv::namedWindow("left_yolo", cv::WINDOW_NORMAL);
-    //  cv::namedWindow("right_yolo", cv::WINDOW_NORMAL);
-    //  cv::imshow("left_yolo", yolov8_left->res);
-    //  cv::imshow("right_yolo", yolov8_right->res);
-    // cv::waitKey(1);
+     cv::namedWindow("left_yolo", cv::WINDOW_NORMAL);
+     cv::namedWindow("right_yolo", cv::WINDOW_NORMAL);
+     cv::imshow("left_yolo", yolov8_left->res);
+     cv::imshow("right_yolo", yolov8_right->res);
+    cv::waitKey(1);
 }
 
 void bi_publish(DataInThreads& data) {
