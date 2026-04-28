@@ -493,6 +493,7 @@ void YOLOv8::dispart_calculate(DataInThreads& data, bool is_right) {
         // fprintf(pipe666, "%.3f %.3f %.3f\n", x, y, z);
         // fflush(pipe666);  // 立即发送
 
+        std::cout << disp << std::endl;
         std::cout << "坐标(x，y，z)为：（" << data.x << "，" << data.y << "，" << data.z <<"）。离相机左镜头距离为："<< DisToOrigin << std::endl;
         // std::cout << "原始(x)为：" << x << "原始(y)为：" << y << "原始(z)为：" << z << std::endl;
         // recorder2.PushToRecord(data.left_timestamp,"timestamp");
