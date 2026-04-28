@@ -71,17 +71,19 @@ void sigint_handler(int signum)
     // serial.stopSerial();
 }
 
-void showYOLORect(cv::cuda::GpuMat leftImg_d, cv::cuda::GpuMat rightImg_d, cv::Rect2f leftRect, cv::Rect2f rightRect, string name) {
+void showYOLORect(cv::cuda::GpuMat leftImg_d, cv::cuda::GpuMat rightImg_d, cv::Rect2f leftRect, cv::Rect2f rightRect, cv::Rect2f leftCropRect, cv::Rect2f rightCropRect, string name) {
     cv::Mat leftImg_h, rightImg_h;
     leftImg_d.download(leftImg_h);
     rightImg_d.download(rightImg_h);
     if (!leftImg_h.empty())
     {
         cv::rectangle(leftImg_h, leftRect, cv::Scalar(0, 0, 255), 2);
+        cv::rectangle(leftImg_h, leftCropRect, cv::Scalar(0, 255, 255), 2);
     }
     if (!rightImg_h.empty())
     {
         cv::rectangle(rightImg_h, rightRect, cv::Scalar(0, 0, 255), 2);
+        cv::rectangle(rightImg_h, rightCropRect, cv::Scalar(0, 255, 255), 2);
     }
     cv::namedWindow("left_" + name, cv::WINDOW_NORMAL);
     cv::namedWindow("right_" + name, cv::WINDOW_NORMAL);
@@ -168,7 +170,7 @@ void bi_preprocess(DataInThreads& data)
 
 void bi_recognize(DataInThreads& data)
 {
-    cv::Rect left_rect, right_rect;
+    cv::Rect left_rect, right_rect, left_crop_rect, right_crop_rect;
     if (data.left_corr_gpu == nullptr || data.right_corr_gpu == nullptr) {
         std::cout << "[Warning] Rectified GPU image pointers are not initialized." << std::endl;
         should_exit = true;
@@ -176,8 +178,10 @@ void bi_recognize(DataInThreads& data)
     }
     gpu_left->test(*data.left_corr_gpu, left_rect);
     gpu_right->test(*data.right_corr_gpu, right_rect);
+    left_crop_rect = gpu_left->getCropRect();
+    right_crop_rect = gpu_right->getCropRect();
 
-    // showYOLORect(*data.left_corr_gpu, *data.right_corr_gpu, left_rect, right_rect, "Yolo");
+    showYOLORect(*data.left_corr_gpu, *data.right_corr_gpu, left_rect, right_rect, left_crop_rect, right_crop_rect, "Yolo");
 
     if (!left_rect.empty() || !right_rect.empty()) {
         std::cout << "left_rect=(" << left_rect.x << "," << left_rect.y << ","
