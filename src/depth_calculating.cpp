@@ -117,8 +117,8 @@ void DepthCal::dispart_calculate(DataInThreads& data, const cv::Rect2f left_rect
         return;
     }
 
-    std::cout << left_rect.x << "," << left_rect.y << "," << left_rect.width << "," << left_rect.height << std::endl;
-    std::cout << right_rect.x << "," << right_rect.y << "," << right_rect.width << "," << right_rect.height << std::endl;
+    // std::cout << left_rect.x << "," << left_rect.y << "," << left_rect.width << "," << left_rect.height << std::endl;
+    // std::cout << right_rect.x << "," << right_rect.y << "," << right_rect.width << "," << right_rect.height << std::endl;
 
     data.left_obj_x = left_rect.x + left_rect.width / 2;
     data.left_obj_y = left_rect.y + left_rect.height / 2;
