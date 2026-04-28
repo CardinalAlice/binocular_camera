@@ -296,6 +296,7 @@ void YOLO::postprocessBall(cv::Rect& result) {
     }
 
     std::vector<cv::Rect> bboxes;
+    std::vector<cv::Rect> lettered_bboxes;
     std::vector<float> scores;
 
     const auto num_channels = this->output_bindings[0].dims.d[1];
@@ -331,17 +332,25 @@ void YOLO::postprocessBall(cv::Rect& result) {
         float y0 = std::clamp((y_center - 0.5f * box_h) * r, 0.f, h);
         float x1 = std::clamp((x_center + 0.5f * box_w) * r, 0.f, w);
         float y1 = std::clamp((y_center + 0.5f * box_h) * r, 0.f, h);
+        cv::Rect lettered_bbox(
+            std::max(0, static_cast<int>(std::floor(x_center - 0.5f * box_w))),
+            std::max(0, static_cast<int>(std::floor(y_center - 0.5f * box_h))),
+            std::max(0, static_cast<int>(std::ceil(box_w))),
+            std::max(0, static_cast<int>(std::ceil(box_h))));
+        lettered_bbox &= cv::Rect(0, 0, inferSize_.width, inferSize_.height);
 
         cv::Rect bbox(
             static_cast<int>(x0) + crop_x,
             static_cast<int>(y0) + crop_y,
             static_cast<int>(x1 - x0),
             static_cast<int>(y1 - y0));
-        if (bbox.width <= 0 || bbox.height <= 0) {
+        if (bbox.width <= 0 || bbox.height <= 0 ||
+            lettered_bbox.width <= 0 || lettered_bbox.height <= 0) {
             continue;
         }
 
         bboxes.push_back(bbox);
+        lettered_bboxes.push_back(lettered_bbox);
         scores.push_back(score);
     }
 
@@ -349,11 +358,13 @@ void YOLO::postprocessBall(cv::Rect& result) {
         roi_state_.has_detection = false;
         roi_state_.bbox = cv::Rect();
         roi_state_.crop_rect = cv::Rect();
+        drawDetectionsOnLetteredMat({}, -1);
         return;
     }
 
     auto best_it = std::max_element(scores.begin(), scores.end());
     int best_idx = static_cast<int>(std::distance(scores.begin(), best_it));
+    drawDetectionsOnLetteredMat(lettered_bboxes, best_idx);
     result = bboxes[best_idx];
     roi_state_.has_detection = true;
     roi_state_.bbox = result;
@@ -365,4 +376,31 @@ void YOLO::test(const cv::cuda::GpuMat &srcImg, cv::Rect &result) {
 
 cv::Rect YOLO::getCropRect() const {
     return roi_state_.crop_rect;
+}
+
+void YOLO::downloadLetteredMat(cv::Mat& output) {
+    if (letteredMat_.empty()) {
+        output.release();
+        return;
+    }
+    letteredMat_.download(output, cv_stream_);
+    cv_stream_.waitForCompletion();
+}
+
+void YOLO::drawDetectionsOnLetteredMat(const std::vector<cv::Rect>& lettered_bboxes,
+                                       int best_idx) {
+    cv::Mat debug_image;
+    downloadLetteredMat(debug_image);
+    if (debug_image.empty()) {
+        return;
+    }
+
+    for (size_t i = 0; i < lettered_bboxes.size(); ++i) {
+        const cv::Scalar color =
+            static_cast<int>(i) == best_idx ? cv::Scalar(0, 0, 255) : cv::Scalar(0, 255, 255);
+        cv::rectangle(debug_image, lettered_bboxes[i], color, 2);
+    }
+
+    letteredMat_.upload(debug_image, cv_stream_);
+    cv_stream_.waitForCompletion();
 }

@@ -57,6 +57,7 @@ public:
     void detectBall(const cv::cuda::GpuMat& image, cv::Rect& result);
     void test(const cv::cuda::GpuMat& image, cv::Rect& result);
     cv::Rect getCropRect() const;
+    void downloadLetteredMat(cv::Mat& output);
 
 
 private:
@@ -66,6 +67,8 @@ private:
     void blobInGpu(const cv::cuda::GpuMat& srcImg);
     void infer();
     void postprocessBall(cv::Rect& result);
+    void drawDetectionsOnLetteredMat(const std::vector<cv::Rect>& lettered_bboxes,
+                                     int best_idx);
 };
 
 #endif //BINOCULAR_CAMERA_YOLOCUDA_HPP

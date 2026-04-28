@@ -415,6 +415,7 @@ void YOLOv8::dispart_calculate(DataInThreads& data, bool is_right) {
       cv::Rect2f rrf = data.right_ball_objects[0].rect;
       data.right_obj_x = rrf.x + rrf.width / 2 + manbo.dw;
       data.right_obj_y = rrf.y + rrf.height / 2 + manbo.dh;
+      std::cout << rrf.x + manbo.dw << "," << rrf.y + manbo.dh << "," << rrf.width << "," << rrf.height << std::endl;
       oldrightx = static_cast<int>(data.right_obj_x);
       oldrighty = static_cast<int>(data.right_obj_y);
       right_empty_count = 0;
@@ -446,6 +447,7 @@ void YOLOv8::dispart_calculate(DataInThreads& data, bool is_right) {
       cv::Rect2f rlf = data.left_ball_objects[0].rect;
       data.left_obj_x = rlf.x + rlf.width / 2 + manbo.dw;
       data.left_obj_y = rlf.y + rlf.height / 2 + manbo.dh;
+      std::cout << rlf.x + manbo.dw << "," << rlf.y + manbo.dh << "," << rlf.width << "," << rlf.height << std::endl;
       oldleftx = static_cast<int>(data.left_obj_x);
       oldlefty = static_cast<int>(data.left_obj_y);
       left_empty_count = 0;

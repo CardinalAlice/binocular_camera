@@ -46,6 +46,8 @@ MindVision mvcamera;
 DepthCal depth_cal;
 YOLO *gpu_left;
 YOLO *gpu_right;
+YOLOv8 *yolo_left;
+YOLOv8 *yolo_right;
 gpuBuffer gpu_buffer;
 KeyboardHandler keyboard;
 RateCalculator calculator;
@@ -177,10 +179,31 @@ void bi_recognize(DataInThreads& data)
         should_exit = true;
         return;
     }
+    
+    data.left_corr_gpu->download(data.left_corr);
+    data.right_corr_gpu->download(data.right_corr);
+    yolo_left->dispart_calculate(data, LEFT);
+    yolo_right->dispart_calculate(data, RIGHT);
+    
+    cv::namedWindow("left_yolo", cv::WINDOW_NORMAL);
+    cv::namedWindow("right_yolo", cv::WINDOW_NORMAL);
+    cv::imshow("left_yolo", yolo_left->res);
+    cv::imshow("right_yolo", yolo_right->res);
+    cv::waitKey(1);
+
     gpu_left->test(*data.left_corr_gpu, left_rect);
     gpu_right->test(*data.right_corr_gpu, right_rect);
     left_crop_rect = gpu_left->getCropRect();
     right_crop_rect = gpu_right->getCropRect();
+
+    // cv::Mat left, right;
+    // gpu_left->downloadLetteredMat(left);
+    // gpu_right->downloadLetteredMat(right);
+    // cv::namedWindow("left_corr", cv::WINDOW_NORMAL);
+    // cv::namedWindow("right_corr", cv::WINDOW_NORMAL);
+    // cv::imshow("left_corr", left);
+    // cv::imshow("right_corr", right);
+    // cv::waitKey(1);
 
     // showYOLORect(*data.left_corr_gpu, *data.right_corr_gpu, left_rect, right_rect, left_crop_rect, right_crop_rect, "Yolo");
 
@@ -239,6 +262,10 @@ int main(int argc, char* argv[])
 
     gpu_left = new YOLO(engine_file_path);
     gpu_right = new YOLO(engine_file_path);
+    yolo_left = new YOLOv8(engine_file_path);
+    yolo_left->make_pipe(true);
+    yolo_right = new YOLOv8(engine_file_path);
+    yolo_right->make_pipe(true);
 
     {
         AutoThread<DataInThreads> update_thread(nullptr, &update_preprocess, bi_update, should_exit);
@@ -255,6 +282,8 @@ int main(int argc, char* argv[])
     //释放资源
     delete gpu_left;
     delete gpu_right;
+    delete yolo_left;
+    delete yolo_right;
     // delete calculator;
     // delete yolov8_l515;
     // delete igevpp;
