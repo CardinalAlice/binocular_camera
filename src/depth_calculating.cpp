@@ -117,12 +117,16 @@ void DepthCal::dispart_calculate(DataInThreads& data, const cv::Rect2f left_rect
         return;
     }
 
+    std::cout << left_rect.x << "," << left_rect.y << "," << left_rect.width << "," << left_rect.height << std::endl;
+    std::cout << right_rect.x << "," << right_rect.y << "," << right_rect.width << "," << right_rect.height << std::endl;
+
     data.left_obj_x = left_rect.x + left_rect.width / 2;
     data.left_obj_y = left_rect.y + left_rect.height / 2;
     data.right_obj_x = right_rect.x + right_rect.width / 2;
     data.right_obj_y = right_rect.y + right_rect.height / 2;
 
     const float disp = std::abs(data.left_obj_x - data.right_obj_x);
+    // std::cout << disp <<std::endl;
     // 5阶多项式拟合，补偿视差
     const float disp_corr =
         4.30154357e-12f * std::pow(disp, 5) - 9.10137786e-09f * std::pow(disp, 4) +
@@ -144,6 +148,8 @@ void DepthCal::dispart_calculate(DataInThreads& data, const cv::Rect2f left_rect
     data.x = x;
     data.y = 0.913545f * y + 0.406737f * z;
     data.z = -0.406737f * y + 0.913545f * z;
+    float DisToOrigin = std::sqrt(x * x + y * y + z * z);
+    // std::cout << DisToOrigin << std::endl;
 }
 
 /**
