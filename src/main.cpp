@@ -125,6 +125,7 @@ void bi_update(DataInThreads& data) {
     data.right_src_gpu = &group.right_src;
     data.left_corr_gpu = &group.left_corr;
     data.right_corr_gpu = &group.right_corr;
+
     data.left_timestamp = mvcamera.frameTimestamps[0] + mvcamera.timestampTrans[0] - 40;
     data.right_timestamp = mvcamera.frameTimestamps[1] + mvcamera.timestampTrans[1] - 40;
     if (data.left_src_gpu == nullptr || data.right_src_gpu == nullptr ||
@@ -181,14 +182,19 @@ void bi_recognize(DataInThreads& data)
     left_crop_rect = gpu_left->getCropRect();
     right_crop_rect = gpu_right->getCropRect();
 
-    showYOLORect(*data.left_corr_gpu, *data.right_corr_gpu, left_rect, right_rect, left_crop_rect, right_crop_rect, "Yolo");
+    // showYOLORect(*data.left_corr_gpu, *data.right_corr_gpu, left_rect, right_rect, left_crop_rect, right_crop_rect, "Yolo");
 
-    if (!left_rect.empty() || !right_rect.empty()) {
-        std::cout << "left_rect=(" << left_rect.x << "," << left_rect.y << ","
-                  << left_rect.width << "," << left_rect.height << ") "
-                  << "right_rect=(" << right_rect.x << "," << right_rect.y << ","
-                  << right_rect.width << "," << right_rect.height << ")" << std::endl;
-    }
+    depth_cal.dispart_calculate(data, left_rect, right_rect);
+
+    std::cout << "(" << data.x << "," << data.y << "," << data.z << ")" << std::endl;
+
+    // if (!left_rect.empty() || !right_rect.empty()) {
+    //     std::cout << "left_rect=(" << left_rect.x << "," << left_rect.y << ","
+    //               << left_rect.width << "," << left_rect.height << ") "
+    //               << "right_rect=(" << right_rect.x << "," << right_rect.y << ","
+    //               << right_rect.width << "," << right_rect.height << ")" << std::endl;
+    // }
+
     data.releaseGpuSlot();
 }
 
