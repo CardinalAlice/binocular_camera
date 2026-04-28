@@ -102,6 +102,9 @@ YOLO::YOLO(const std::string &engine_file_path) {
     letteredMat_.create(inferSize_, CV_8UC3);
     resizedMat_.create(inferSize_, CV_8UC3);
     preprocessTempMat_.create(inferSize_, CV_8UC3);
+    cropSrcView_ = letteredMat_;
+    resizedRoiView_ = resizedMat_;
+    letterboxRoiView_ = letteredMat_;
 
     float* d_input_ptr = static_cast<float*>(this->device_ptrs[0]);
     int area = inferSize_.height * inferSize_.width;
@@ -169,11 +172,48 @@ void YOLO::preprocess(const cv::cuda::GpuMat &srcImg) {
             nvinfer1::Dims4(1, 3, inferSize_.height, inferSize_.width));
     }
 
-    letterbox(srcImg);
+    if (!cropAndRoi(srcImg)) {
+        letterbox(srcImg);
+    }
     blobInGpu(letteredMat_);
 }
 
+bool YOLO::cropAndRoi(const cv::cuda::GpuMat &srcImg) {
+    if (!roi_state_.has_detection || roi_state_.bbox.width <= 0 || roi_state_.bbox.height <= 0) {
+        roi_state_.crop_rect = cv::Rect();
+        return false;
+    }
+    if (srcImg.cols < inferSize_.width || srcImg.rows < inferSize_.height) {
+        roi_state_.crop_rect = cv::Rect();
+        return false;
+    }
+
+    const int half_w = inferSize_.width / 2;
+    const int half_h = inferSize_.height / 2;
+    const int center_x = roi_state_.bbox.x + roi_state_.bbox.width / 2;
+    const int center_y = roi_state_.bbox.y + roi_state_.bbox.height / 2;
+    const int clamped_x = std::clamp(center_x, half_w, srcImg.cols - half_w);
+    const int clamped_y = std::clamp(center_y, half_h, srcImg.rows - half_h);
+
+    const cv::Rect crop_rect(
+        clamped_x - half_w,
+        clamped_y - half_h,
+        inferSize_.width,
+        inferSize_.height);
+    roi_state_.crop_rect = crop_rect;
+    pparam_.ratio = 1.0f;
+    pparam_.dw = 0.0f;
+    pparam_.dh = 0.0f;
+    pparam_.width = static_cast<float>(crop_rect.width);
+    pparam_.height = static_cast<float>(crop_rect.height);
+
+    cropSrcView_ = cv::cuda::GpuMat(srcImg, crop_rect);
+    cropSrcView_.copyTo(letteredMat_, cv_stream_);
+    return true;
+}
+
 void YOLO::letterbox(const cv::cuda::GpuMat &srcImg) {
+    roi_state_.crop_rect = cv::Rect();
     float scale = std::min(
         static_cast<float>(inferSize_.width) / static_cast<float>(srcImg.cols),
         static_cast<float>(inferSize_.height) / static_cast<float>(srcImg.rows));
@@ -187,10 +227,10 @@ void YOLO::letterbox(const cv::cuda::GpuMat &srcImg) {
     int left = std::round(dw - 0.1f);
     int right = std::round(dw + 0.1f);
 
-    cv::cuda::GpuMat resized_roi = resizedMat_(cv::Rect(0, 0, resizeWidth, resizeHeight));
+    resizedRoiView_ = resizedMat_(cv::Rect(0, 0, resizeWidth, resizeHeight));
     cv::cuda::resize(
         srcImg,
-        resized_roi,
+        resizedRoiView_,
         cv::Size(resizeWidth, resizeHeight),
         0.0,
         0.0,
@@ -198,8 +238,8 @@ void YOLO::letterbox(const cv::cuda::GpuMat &srcImg) {
         cv_stream_);
 
     letteredMat_.setTo(cv::Scalar(114, 114, 114), cv_stream_);
-    cv::cuda::GpuMat letterbox_roi = letteredMat_(cv::Rect(left, top, resizeWidth, resizeHeight));
-    resized_roi.copyTo(letterbox_roi, cv_stream_);
+    letterboxRoiView_ = letteredMat_(cv::Rect(left, top, resizeWidth, resizeHeight));
+    resizedRoiView_.copyTo(letterboxRoiView_, cv_stream_);
 
     pparam_.ratio = 1.0f / scale;
     pparam_.dw = dw;
@@ -249,6 +289,9 @@ void YOLO::infer() {
 void YOLO::postprocessBall(cv::Rect& result) {
     result = cv::Rect();
     if (this->host_ptrs.empty() || this->output_bindings.empty()) {
+        roi_state_.has_detection = false;
+        roi_state_.bbox = cv::Rect();
+        roi_state_.crop_rect = cv::Rect();
         return;
     }
 
@@ -267,6 +310,8 @@ void YOLO::postprocessBall(cv::Rect& result) {
     const float w = this->pparam_.width;
     const float h = this->pparam_.height;
     const float r = this->pparam_.ratio;
+    const int crop_x = static_cast<int>(roi_state_.crop_rect.x);
+    const int crop_y = static_cast<int>(roi_state_.crop_rect.y);
 
     for (int i = 0; i < num_anchors; ++i) {
         float* row_ptr = output.ptr<float>(i);
@@ -288,8 +333,8 @@ void YOLO::postprocessBall(cv::Rect& result) {
         float y1 = std::clamp((y_center + 0.5f * box_h) * r, 0.f, h);
 
         cv::Rect bbox(
-            static_cast<int>(x0),
-            static_cast<int>(y0),
+            static_cast<int>(x0) + crop_x,
+            static_cast<int>(y0) + crop_y,
             static_cast<int>(x1 - x0),
             static_cast<int>(y1 - y0));
         if (bbox.width <= 0 || bbox.height <= 0) {
@@ -301,14 +346,23 @@ void YOLO::postprocessBall(cv::Rect& result) {
     }
 
     if (bboxes.empty()) {
+        roi_state_.has_detection = false;
+        roi_state_.bbox = cv::Rect();
+        roi_state_.crop_rect = cv::Rect();
         return;
     }
 
     auto best_it = std::max_element(scores.begin(), scores.end());
     int best_idx = static_cast<int>(std::distance(scores.begin(), best_it));
     result = bboxes[best_idx];
+    roi_state_.has_detection = true;
+    roi_state_.bbox = result;
 }
 
 void YOLO::test(const cv::cuda::GpuMat &srcImg, cv::Rect &result) {
     detectBall(srcImg, result);
+}
+
+cv::Rect YOLO::getCropRect() const {
+    return roi_state_.crop_rect;
 }

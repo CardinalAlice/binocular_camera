@@ -20,6 +20,11 @@ public:
 private:
     const cv::Size srcSize_ = cv::Size(1920, 1200);
     const cv::Size inferSize_ = cv::Size(640, 640);
+    struct RoiState {
+        bool     has_detection = false;
+        cv::Rect bbox;
+        cv::Rect crop_rect;
+    };
 
     int                          num_bindings;
     int                          num_inputs = 0;
@@ -36,21 +41,27 @@ private:
     Logger                       gLogger{nvinfer1::ILogger::Severity::kERROR};
 
     cv::cuda::GpuMat             inferMat_;
+    cv::cuda::GpuMat             cropSrcView_;
     cv::cuda::GpuMat             letteredMat_;
     cv::cuda::GpuMat             resizedMat_;
     cv::cuda::GpuMat             preprocessTempMat_;
+    cv::cuda::GpuMat             resizedRoiView_;
+    cv::cuda::GpuMat             letterboxRoiView_;
     std::vector<cv::cuda::GpuMat> chw_rgb_;
     det::PreParam                pparam_;
+    RoiState                     roi_state_;
     int                          num_labels_ = 1;
     float                        score_thres_ = 0.70f;
 
 public:
     void detectBall(const cv::cuda::GpuMat& image, cv::Rect& result);
     void test(const cv::cuda::GpuMat& image, cv::Rect& result);
+    cv::Rect getCropRect() const;
 
 
 private:
     void preprocess(const cv::cuda::GpuMat& srcImg);
+    bool cropAndRoi(const cv::cuda::GpuMat& srcImg);
     void letterbox(const cv::cuda::GpuMat& srcImg);
     void blobInGpu(const cv::cuda::GpuMat& srcImg);
     void infer();
