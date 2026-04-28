@@ -197,9 +197,9 @@ int main(int argc, char* argv[])
     {
         // Timer timer(std::chrono::milliseconds(1000), get_fps);
         // timer.start();
-        AutoThread<DataInThreads> update_thread(nullptr, nullptr, bi_update, should_exit);
-        // AutoThread<DataInThreads> preprocess_thread(&update_preprocess, nullptr, bi_preprocess, should_exit);
-        // AutoThread<DataInThreads> recognize_thread(&preprocess_recognize, &publishwithROS, bi_recognize, should_exit);
+        AutoThread<DataInThreads> update_thread(nullptr, &update_preprocess, bi_update, should_exit);
+        AutoThread<DataInThreads> preprocess_thread(&update_preprocess, &preprocess_recognize, bi_preprocess, should_exit);
+        AutoThread<DataInThreads> recognize_thread(&preprocess_recognize, nullptr, bi_recognize, should_exit);
         // AutoThread<DataInThreads> publish_thread(&publishwithROS, nullptr, bi_publish, should_exit);
 
 
