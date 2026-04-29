@@ -125,19 +125,22 @@ void DepthCal::dispart_calculate(DataInThreads& data, const cv::Rect2f left_rect
     data.right_obj_x = right_rect.x + right_rect.width / 2;
     data.right_obj_y = right_rect.y + right_rect.height / 2;
 
-    const float disp = std::abs(data.left_obj_x - data.right_obj_x);
+    const float disp = data.left_obj_x - data.right_obj_x;
+    if (disp < 1e-6f)
+    {
+        std::cout << "[Warning] 视差为负，左右相机反了或出现误识别" << std::endl;
+        data.x = 0.0f;
+        data.y = 0.0f;
+        data.z = 0.0f;
+        return;
+    }
+    
     // std::cout << disp <<std::endl;
     // 5阶多项式拟合，补偿视差
     const float disp_corr =
         4.30154357e-12f * std::pow(disp, 5) - 9.10137786e-09f * std::pow(disp, 4) +
         6.87786261e-06f * std::pow(disp, 3) - 2.19596762e-03f * std::pow(disp, 2) +
         1.32122789e+00f * disp - 1.52493279e+01f;
-    if (disp_corr <= 1e-6f) {
-        data.x = 0.0f;
-        data.y = 0.0f;
-        data.z = 0.0f;
-        return;
-    }
 
     const float f_avg = static_cast<float>((intrinsics_L.fx + intrinsics_R.fx) / 2.0);
     const float z = f_avg * static_cast<float>(baseline) / disp_corr;
