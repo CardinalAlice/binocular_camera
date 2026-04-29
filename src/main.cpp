@@ -12,6 +12,7 @@
 #include <iomanip>
 #include <iostream>
 #include <map>
+#include <memory>
 #include <mutex>
 #include <thread>
 #include <string>
@@ -26,13 +27,13 @@
 #include "actCamera.hpp"
 #include "depth_calculating.hpp"
 #include "igevpp_engine.hpp"
-#include "keyboard.hpp"
+#include "keyboardGpu.hpp"
 // #include "node.hpp"
 #include "frecord.hpp"
 #include "autoThread.hpp"
 #include "speed_calculating.hpp"
 #include "coordinate_transformation.hpp"
-#include "serial.hpp"
+// #include "serial.hpp"
 #include "yolo.hpp"
 #include "gpuBuffer.hpp"
 
@@ -47,7 +48,7 @@ DepthCal depth_cal;
 YOLO *gpu_left;
 YOLO *gpu_right;
 gpuBuffer gpu_buffer;
-KeyboardHandler keyboard;
+std::unique_ptr<KeyboardGpu> keyboard_gpu;
 RateCalculator calculator;
 // std::string device = "/dev/ttyUSB0";
 // SerialPort serial(device, B115200);
@@ -69,27 +70,6 @@ void sigint_handler(int signum)
     publishwithROS.cond.notify_all();
     mvcamera.disableCapture();
     // serial.stopSerial();
-}
-
-void showYOLORect(cv::cuda::GpuMat leftImg_d, cv::cuda::GpuMat rightImg_d, cv::Rect2f leftRect, cv::Rect2f rightRect, cv::Rect2f leftCropRect, cv::Rect2f rightCropRect, string name) {
-    cv::Mat leftImg_h, rightImg_h;
-    leftImg_d.download(leftImg_h);
-    rightImg_d.download(rightImg_h);
-    if (!leftImg_h.empty())
-    {
-        cv::rectangle(leftImg_h, leftRect, cv::Scalar(0, 0, 255), 2);
-        cv::rectangle(leftImg_h, leftCropRect, cv::Scalar(0, 255, 255), 2);
-    }
-    if (!rightImg_h.empty())
-    {
-        cv::rectangle(rightImg_h, rightRect, cv::Scalar(0, 0, 255), 2);
-        cv::rectangle(rightImg_h, rightCropRect, cv::Scalar(0, 255, 255), 2);
-    }
-    cv::namedWindow("left_" + name, cv::WINDOW_NORMAL);
-    cv::namedWindow("right_" + name, cv::WINDOW_NORMAL);
-    cv::imshow("left_" + name, leftImg_h);
-    cv::imshow("right_" + name, rightImg_h);
-    cv::waitKey(1);
 }
 
 void bi_update(DataInThreads& data) {
@@ -135,6 +115,10 @@ void bi_update(DataInThreads& data) {
         should_exit = true;
     }
 
+    if (keyboard_gpu) {
+        keyboard_gpu->submitSrc(*data.left_src_gpu, *data.right_src_gpu);
+    }
+
     // if (!data.left_src.empty() && !data.right_src.empty()) {
     //     keyboard.add_image(data.left_src, "left");
     //     keyboard.add_image(data.right_src, "right");
@@ -155,6 +139,11 @@ void bi_preprocess(DataInThreads& data)
         *data.right_src_gpu,
         *data.left_corr_gpu,
         *data.right_corr_gpu);
+
+    if (keyboard_gpu) {
+        keyboard_gpu->submitCorr(*data.left_corr_gpu, *data.right_corr_gpu);
+    }
+
     // std::cout << "Preprocess:" << "(" << data.left_timestamp << "," << data.right_timestamp << ")" << std::endl;
     // if (!data.left_corr.empty() && !data.right_corr.empty()) {
     //     cv::namedWindow("left_corr", cv::WINDOW_NORMAL);
@@ -183,7 +172,15 @@ void bi_recognize(DataInThreads& data)
     left_crop_rect = gpu_left->getCropRect();
     right_crop_rect = gpu_right->getCropRect();
 
-    showYOLORect(*data.left_corr_gpu, *data.right_corr_gpu, left_rect, right_rect, left_crop_rect, right_crop_rect, "Yolo");
+    if (keyboard_gpu) {
+        keyboard_gpu->submitYolo(
+            *data.left_corr_gpu,
+            *data.right_corr_gpu,
+            left_rect,
+            right_rect,
+            left_crop_rect,
+            right_crop_rect);
+    }
 
     depth_cal.dispart_calculate(data, left_rect, right_rect);
 
@@ -238,6 +235,13 @@ int main(int argc, char* argv[])
 
     gpu_left = new YOLO(engine_file_path);
     gpu_right = new YOLO(engine_file_path);
+    const std::filesystem::path repo_root =
+        std::filesystem::path(engine_file_path).parent_path().parent_path();
+    keyboard_gpu = std::make_unique<KeyboardGpu>(
+        true,
+        false,
+        false,
+        repo_root / "data_gpu");
 
     {
         AutoThread<DataInThreads> update_thread(nullptr, &update_preprocess, bi_update, should_exit);
@@ -247,11 +251,15 @@ int main(int argc, char* argv[])
 
         while(!should_exit.load())
         {
+            if (keyboard_gpu) {
+                keyboard_gpu->pollUi();
+            }
             std::this_thread::sleep_for(std::chrono::milliseconds(1));
         }
     }
 
     //释放资源
+    keyboard_gpu.reset();
     delete gpu_left;
     delete gpu_right;
     // delete calculator;
