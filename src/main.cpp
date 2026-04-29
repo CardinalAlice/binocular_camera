@@ -46,8 +46,6 @@ MindVision mvcamera;
 DepthCal depth_cal;
 YOLO *gpu_left;
 YOLO *gpu_right;
-YOLOv8 *yolo_left;
-YOLOv8 *yolo_right;
 gpuBuffer gpu_buffer;
 KeyboardHandler keyboard;
 RateCalculator calculator;
@@ -240,10 +238,6 @@ int main(int argc, char* argv[])
 
     gpu_left = new YOLO(engine_file_path);
     gpu_right = new YOLO(engine_file_path);
-    yolo_left = new YOLOv8(engine_file_path);
-    yolo_left->make_pipe(true);
-    yolo_right = new YOLOv8(engine_file_path);
-    yolo_right->make_pipe(true);
 
     {
         AutoThread<DataInThreads> update_thread(nullptr, &update_preprocess, bi_update, should_exit);
@@ -260,8 +254,6 @@ int main(int argc, char* argv[])
     //释放资源
     delete gpu_left;
     delete gpu_right;
-    delete yolo_left;
-    delete yolo_right;
     // delete calculator;
     // delete yolov8_l515;
     // delete igevpp;
