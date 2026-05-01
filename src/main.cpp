@@ -73,6 +73,18 @@ void sigint_handler(int signum)
 }
 
 void bi_update(DataInThreads& data) {
+    // {
+    //     static auto last_time = std::chrono::steady_clock::now();
+    //     static int frame_count = 0;
+    //     frame_count++;
+    //     const auto now = std::chrono::steady_clock::now();
+    //     const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(now - last_time).count();
+    //     if (elapsed >= 1000) {
+    //         std::cout << "[FPS] bi_update: " << frame_count << " fps" << std::endl;
+    //         last_time = now;
+    //         frame_count = 0;
+    //     }
+    // }
     std::call_once(MindVision::captureStartFlag, [](){ mvcamera.startSoftTrigger(); });
     {
         std::unique_lock<std::mutex> lock(mvcamera.triggerDoneMtx);
@@ -127,6 +139,18 @@ void bi_update(DataInThreads& data) {
 
 void bi_preprocess(DataInThreads& data)
 {
+    // {
+    //     static auto last_time = std::chrono::steady_clock::now();
+    //     static int frame_count = 0;
+    //     frame_count++;
+    //     const auto now = std::chrono::steady_clock::now();
+    //     const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(now - last_time).count();
+    //     if (elapsed >= 1000) {
+    //         std::cout << "[FPS] bi_preprocess: " << frame_count << " fps" << std::endl;
+    //         last_time = now;
+    //         frame_count = 0;
+    //     }
+    // }
     if (data.left_src_gpu == nullptr || data.right_src_gpu == nullptr ||
         data.left_corr_gpu == nullptr || data.right_corr_gpu == nullptr) {
         std::cout << "[Warning] GPU image pointers are not initialized in preprocess." << std::endl;
@@ -160,6 +184,18 @@ void bi_preprocess(DataInThreads& data)
 
 void bi_recognize(DataInThreads& data)
 {
+    // {
+    //     static auto last_time = std::chrono::steady_clock::now();
+    //     static int frame_count = 0;
+    //     frame_count++;
+    //     const auto now = std::chrono::steady_clock::now();
+    //     const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(now - last_time).count();
+    //     if (elapsed >= 1000) {
+    //         std::cout << "[FPS] bi_recognize: " << frame_count << " fps" << std::endl;
+    //         last_time = now;
+    //         frame_count = 0;
+    //     }
+    // }
     cv::Rect left_rect, right_rect, left_crop_rect, right_crop_rect;
     if (data.left_corr_gpu == nullptr || data.right_corr_gpu == nullptr) {
         std::cout << "[Warning] Rectified GPU image pointers are not initialized." << std::endl;
@@ -238,7 +274,7 @@ int main(int argc, char* argv[])
     const std::filesystem::path repo_root =
         std::filesystem::path(engine_file_path).parent_path().parent_path();
     keyboard_gpu = std::make_unique<KeyboardGpu>(
-        true,
+        false,
         false,
         false,
         repo_root / "data_gpu");

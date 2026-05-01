@@ -1,4 +1,5 @@
 #include "actCamera.hpp"
+#include "ticktock.h"
 
 MindVision::MindVision():iStatus(-1)
 // ,recorder4("采集帧率")
@@ -171,7 +172,7 @@ void MindVision::camera_init(){
 void MindVision::frame_update(){
     // TickMeter tk;
 	// vector<UINT> TimestampH(2, 0), TimestampL(2, 0);
-
+    // TICK(capture);
     for(int i = 0; i < CAMERA_NUM; i++){
     	int getFailCode = CameraGetImageBufferPriority(hCamera[i], &sFrameInfo[i], &pbyBuffer[i],1000, 1);
     	// if (i == 0) {
@@ -219,6 +220,7 @@ void MindVision::frame_update(){
   //   		std::cout << "读取" << i << "缓存区失败" << "，" << "失败代码为" << getFailCode << endl;
     	}
     }
+    // TOCK(capture);
 	frameGpu_L.upload(rgb_frame[0]);
 	frameGpu_R.upload(rgb_frame[1]);
 }
@@ -332,6 +334,7 @@ void MindVision::camTriggerFunc(int camIndex) {
 			if (arrivedThread == CAMERA_NUM) {
 				arrivedThread = 0;
 				cycleBatch++;
+				cycleStartTime = std::chrono::steady_clock::now();
 				cv.notify_all();
 			} else {
 				cv.wait(lock, [currentBatch, this]{ return cycleBatch != currentBatch || !isCapturing; });
@@ -340,15 +343,15 @@ void MindVision::camTriggerFunc(int camIndex) {
 		if (!isCapturing) {
 			break;
 		}
-        {
-            std::unique_lock<std::mutex> lock(triggerDoneMtx);
-            triggerDoneCv.wait(lock, [this] {
-                return !triggerSignal || !isCapturing.load();
-            });
-        }
-        if (!isCapturing) {
-            break;
-        }
+        // {
+        //     std::unique_lock<std::mutex> lock(triggerDoneMtx);
+        //     triggerDoneCv.wait(lock, [this] {
+        //         return !triggerSignal || !isCapturing.load();
+        //     });
+        // }
+        // if (!isCapturing) {
+        //     break;
+        // }
 		const auto status = CameraSoftTrigger(hCamera[camIndex]);
         if (status == CAMERA_STATUS_SUCCESS) {
             get_time(camIndex);
@@ -360,8 +363,14 @@ void MindVision::camTriggerFunc(int camIndex) {
                 triggerSignal = true;
                 triggerDoneCv.notify_one();
             }
-        } else {
-            std::cout << "相机" << camIndex << "软触发失败，状态码：" << status << std::endl;
+        }
+        // else {
+        //     std::cout << "相机" << camIndex << "软触发失败，状态码：" << status << std::endl;
+        // }
+        auto elapsed = std::chrono::steady_clock::now() - cycleStartTime;
+        constexpr auto interval = std::chrono::microseconds(8000);
+        if (elapsed < interval) {
+            std::this_thread::sleep_for(interval - elapsed);
         }
 	}
 }

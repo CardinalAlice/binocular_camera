@@ -89,6 +89,7 @@ private:
 	bool					syncSignal = false;
 	int						arrivedThread = 0;
 	uint32_t				cycleBatch = 0;
+	std::chrono::steady_clock::time_point cycleStartTime;
 	int						syncTimeReadyCnt = 0;
     int                     triggeredCameraCount_ = 0;
 
