@@ -55,7 +55,7 @@ bool RateCalculator:: calculateLatestFPS(int& fps, uint64_t t) {
         return false;
     }
 
-    fps = 1000 / dt;
+    fps = static_cast<int>(1000000 / dt);
 
     return true;
 }

@@ -69,8 +69,9 @@ bool DepthCal::stereo_correction(const Mat& input_img_l, const Mat& input_img_r)
     //     namedWindow("concat_img", WINDOW_NORMAL);
     //     imshow("concat_img", concat_img);
     // }
-    return 1;
+    return true;
     }
+    return false;
 }
 
 bool DepthCal::stereo_correction(const cv::cuda::GpuMat& input_img_l,

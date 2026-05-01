@@ -85,22 +85,23 @@ private:
             {
                 std::cerr << e.what() << '\n';
             }
-            // if (input_channel_ != nullptr && output_channel_ == nullptr) {
-            //     std::unique_lock<std::mutex> lock(input_channel_->mutex);
-            //     if (input_channel_->queue.size() >= 2) {
-            //         input_channel_->queue.resize(2);
-            //         input_channel_->queue.pop_back();
-            //     }
-            //     input_channel_->queue.push_back(std::move(data));
-            // }
 
-            if(output_channel_ != nullptr)
+            if (should_exit_.load())
+            {
+                break;
+            }
+
+            if (output_channel_ != nullptr)
             {
                 std::unique_lock<std::mutex> lock(output_channel_->mutex);
+                if (output_channel_->queue.size() >= 2)
+                {
+                    output_channel_->queue.erase(output_channel_->queue.begin(),
+                                                 output_channel_->queue.end() - 1);
+                }
                 output_channel_->queue.push_back(std::move(data));
                 output_channel_->cond.notify_one();
             }
-            std::this_thread::yield();
         }
     }
 

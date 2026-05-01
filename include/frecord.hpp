@@ -118,8 +118,8 @@ struct DataInThreads
   ~DataInThreads();
   DataInThreads(DataInThreads&& other) noexcept;
   DataInThreads& operator=(DataInThreads&& other) noexcept;
-  DataInThreads(const DataInThreads& other);
-  DataInThreads& operator=(const DataInThreads& other);
+  DataInThreads(const DataInThreads& other) = delete;
+  DataInThreads& operator=(const DataInThreads& other) = delete;
   void releaseGpuSlot();
   cv::Mat left_src;
   cv::Mat right_src;
