@@ -23,9 +23,15 @@ KeyboardGpu::KeyboardGpu(bool enable_src_window,
     : enable_src_window_(enable_src_window),
       enable_corr_window_(enable_corr_window),
       enable_yolo_window_(enable_yolo_window),
-      capture_root_(std::move(capture_root)),
-      running_(true)
+      capture_root_(std::move(capture_root))
 {
+    if (!enable_src_window_ && !enable_corr_window_ && !enable_yolo_window_) {
+        std::cout << "KeyboardGpu: 所有窗口已禁用，跳过初始化" << std::endl;
+        return;
+    }
+
+    running_ = true;
+
     for (auto& frame : src_gpu_frames_) {
         frame.left.create(kImageHeight, kImageWidth, kImageType);
         frame.right.create(kImageHeight, kImageWidth, kImageType);
@@ -167,6 +173,10 @@ void KeyboardGpu::submitYolo(const cv::cuda::GpuMat& left_corr,
 
 void KeyboardGpu::pollUi()
 {
+    if (!running_.load(std::memory_order_relaxed)) {
+        return;
+    }
+
     if (!display_enabled_.load(std::memory_order_relaxed)) {
         if (windows_created_) {
             destroyWindows();

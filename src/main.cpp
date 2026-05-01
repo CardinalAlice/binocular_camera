@@ -275,7 +275,7 @@ int main(int argc, char* argv[])
     keyboard_gpu = std::make_unique<KeyboardGpu>(
         false,
         false,
-        true,
+        false,
         repo_root / "data_gpu");
 
     {
