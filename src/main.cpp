@@ -92,7 +92,6 @@ void bi_update(DataInThreads& data) {
             return mvcamera.triggerSignal || should_exit.load();
         });
         mvcamera.triggerSignal = false;
-        mvcamera.triggerDoneCv.notify_all();
     }
 //     std::call_once(SerialPort::captureStartFlag_, []{serial.startTriggerThread(); });
 //     {
@@ -184,18 +183,18 @@ void bi_preprocess(DataInThreads& data)
 
 void bi_recognize(DataInThreads& data)
 {
-    // {
-    //     static auto last_time = std::chrono::steady_clock::now();
-    //     static int frame_count = 0;
-    //     frame_count++;
-    //     const auto now = std::chrono::steady_clock::now();
-    //     const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(now - last_time).count();
-    //     if (elapsed >= 1000) {
-    //         std::cout << "[FPS] bi_recognize: " << frame_count << " fps" << std::endl;
-    //         last_time = now;
-    //         frame_count = 0;
-    //     }
-    // }
+    {
+        static auto last_time = std::chrono::steady_clock::now();
+        static int frame_count = 0;
+        frame_count++;
+        const auto now = std::chrono::steady_clock::now();
+        const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(now - last_time).count();
+        if (elapsed >= 1000) {
+            std::cout << "[FPS] bi_recognize: " << frame_count << " fps" << std::endl;
+            last_time = now;
+            frame_count = 0;
+        }
+    }
     cv::Rect left_rect, right_rect, left_crop_rect, right_crop_rect;
     if (data.left_corr_gpu == nullptr || data.right_corr_gpu == nullptr) {
         std::cout << "[Warning] Rectified GPU image pointers are not initialized." << std::endl;
@@ -276,7 +275,7 @@ int main(int argc, char* argv[])
     keyboard_gpu = std::make_unique<KeyboardGpu>(
         false,
         false,
-        false,
+        true,
         repo_root / "data_gpu");
 
     {

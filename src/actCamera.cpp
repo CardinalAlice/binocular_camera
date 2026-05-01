@@ -356,6 +356,10 @@ void MindVision::camTriggerFunc(int camIndex) {
         if (status == CAMERA_STATUS_SUCCESS) {
             get_time(camIndex);
             triggerTimestamps[camIndex] = timestamps[camIndex];
+        } else {
+            // std::cerr << "相机" << camIndex << "软触发失败，状态码：" << status << std::endl;
+        }
+        {
             std::lock_guard<std::mutex> lock(triggerDoneMtx);
             triggeredCameraCount_++;
             if (triggeredCameraCount_ == CAMERA_NUM) {
@@ -364,9 +368,6 @@ void MindVision::camTriggerFunc(int camIndex) {
                 triggerDoneCv.notify_one();
             }
         }
-        // else {
-        //     std::cout << "相机" << camIndex << "软触发失败，状态码：" << status << std::endl;
-        // }
         auto elapsed = std::chrono::steady_clock::now() - cycleStartTime;
         constexpr auto interval = std::chrono::microseconds(8000);
         if (elapsed < interval) {
@@ -525,9 +526,9 @@ bool MindVision::autoAdjustCameraGain(float target_brightness, float gain_min, f
 	frame_update();
 	auto now = std::chrono::high_resolution_clock::now();
 	auto duration = now.time_since_epoch();
-	auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(duration).count();
-	this->timestampTrans[0] = ms - this->frameTimestamps[0];
-	this->timestampTrans[1] = ms - this->frameTimestamps[1];
+	auto us = std::chrono::duration_cast<std::chrono::microseconds>(duration).count();
+	this->timestampTrans[0] = us - this->frameTimestamps[0];
+	this->timestampTrans[1] = us - this->frameTimestamps[1];
 
     return true;
 }
