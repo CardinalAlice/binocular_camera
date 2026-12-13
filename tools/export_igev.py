@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """Export IGEV++ (sceneflow.pth) to a fixed-shape ONNX model for TensorRT FP16.
 
+Input convention: two RGB, NCHW, float32 tensors with values in [0, 255];
+normalization to [-1, 1] happens inside the model.
+
 Run with the project venv:
   .venv-igev/bin/python tools/export_igev.py --output modejson/igevpp_384x512.onnx --iters 12
 """
@@ -10,13 +13,27 @@ import types
 from pathlib import Path
 
 import numpy as np
+import timm
 import torch
 import torch.nn as nn
 
 IGEV_REPO = Path("/media/pswaction/Action/CameraCode/IGEV-plusplus")
 sys.path.insert(0, str(IGEV_REPO))
 
-from core.igev_stereo import IGEVStereo  # noqa: E402
+# timm 1.x fuses BN+activation into BatchNormAct2d (no act1); upstream pins timm 0.5.4.
+# Force pretrained=False: the checkpoint supplies all Feature() weights (no HF download).
+_timm_create_model = timm.create_model
+
+
+def _create_model_no_pretrained(model_name: str, **kwargs):
+    kwargs["pretrained"] = False
+    model = _timm_create_model(model_name, **kwargs)
+    if not hasattr(model, "act1"):
+        model.act1 = nn.Identity()
+    return model
+
+
+timm.create_model = _create_model_no_pretrained
 
 
 class ExportWrapper(nn.Module):
@@ -31,7 +48,9 @@ class ExportWrapper(nn.Module):
         return self.model(left, right, iters=self.iters, test_mode=True)
 
 
-def build_model(ckpt: Path) -> IGEVStereo:
+def build_model(ckpt: Path) -> "IGEVStereo":
+    from core.igev_stereo import IGEVStereo
+
     args = types.SimpleNamespace(
         hidden_dims=[128, 128, 128],
         corr_levels=2,
@@ -60,6 +79,9 @@ def build_model(ckpt: Path) -> IGEVStereo:
 
 
 def main() -> int:
+    if not IGEV_REPO.is_dir():
+        raise SystemExit(f"ERROR: IGEV repository not found: {IGEV_REPO}")
+
     parser = argparse.ArgumentParser()
     parser.add_argument(
         "--ckpt",
@@ -71,13 +93,20 @@ def main() -> int:
     parser.add_argument("--iters", type=int, default=12)
     args = parser.parse_args()
 
+    ckpt = Path(args.ckpt)
+    if not ckpt.is_file():
+        raise SystemExit(f"ERROR: checkpoint not found: {ckpt}")
+    if args.iters < 1:
+        raise SystemExit("--iters must be >= 1")
+    if args.height <= 0 or args.width <= 0:
+        raise SystemExit("--height and --width must be positive")
     if args.height % 32 != 0 or args.width % 32 != 0:
         raise SystemExit("height and width must be divisible by 32")
 
     output = Path(args.output)
     output.parent.mkdir(parents=True, exist_ok=True)
 
-    model = build_model(Path(args.ckpt))
+    model = build_model(ckpt)
     wrapper = ExportWrapper(model, args.iters).eval()
 
     left = torch.rand(1, 3, args.height, args.width) * 255.0
@@ -114,10 +143,18 @@ def main() -> int:
 
     session = ort.InferenceSession(str(output), providers=["CPUExecutionProvider"])
     got = session.run(None, {"left": left.numpy(), "right": right.numpy()})[0]
-    diff = np.abs(got - reference.numpy())
-    print(f"ONNX vs PyTorch: mean={diff.mean():.4f}px max={diff.max():.4f}px")
+    ref = reference.numpy()
+    for name, arr in (("ONNX", got), ("PyTorch", ref)):
+        if not np.isfinite(arr).all():
+            print(f"FAIL: {name} output contains non-finite values (NaN/Inf)")
+            return 1
+    diff = np.abs(got - ref)
+    print(f"ONNX vs PyTorch: mean={diff.mean():.4f}px max={diff.max():.4f}px (max threshold 5.0)")
     if diff.mean() > 0.1:
         print("FAIL: mean diff > 0.1px")
+        return 1
+    if diff.max() > 5.0:
+        print("FAIL: max diff > 5.0px")
         return 1
     print("PASS")
     return 0
