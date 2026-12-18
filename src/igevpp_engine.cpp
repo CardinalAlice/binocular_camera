@@ -53,7 +53,7 @@ IGEV::IGEV(const std::string& engine_file_path) {
             if (dims.nbDims != 4 || dims.d[1] != 3 ||
                 dims.d[2] != kRoiHeight || dims.d[3] != kRoiWidth) {
                 throw std::runtime_error(
-                    "IGEV: engine inputs must be 1x3x384x512; rebuild with tools/export_igev.py");
+                    "IGEV: engine inputs must be 1x3x256x256; rebuild with tools/export_igev.py");
             }
             if (engine_->getTensorDataType(name) != nvinfer1::DataType::kFLOAT) {
                 throw std::runtime_error("IGEV: engine inputs must be float32");
@@ -73,7 +73,7 @@ IGEV::IGEV(const std::string& engine_file_path) {
             const nvinfer1::Dims dims = context_->getTensorShape(name);
             if (dims.nbDims != 4 || dims.d[1] != 1 ||
                 dims.d[2] != kRoiHeight || dims.d[3] != kRoiWidth) {
-                throw std::runtime_error("IGEV: engine output must be 1x1x384x512");
+                throw std::runtime_error("IGEV: engine output must be 1x1x256x256");
             }
             output_name_ = name;
             CHECK(cudaMalloc(&output_dev_, kRoiHeight * kRoiWidth * sizeof(float)));

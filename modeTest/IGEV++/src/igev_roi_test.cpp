@@ -25,7 +25,7 @@ int main(int argc, char** argv) {
     const std::string yolo_engine =
         "/media/pswaction/Action/CameraCode/binocular_camera/modejson/v11s_2617_fp16.engine";
     const std::string igev_engine =
-        "/media/pswaction/Action/CameraCode/binocular_camera/modejson/igevpp_fp16_384x512.engine";
+        "/media/pswaction/Action/CameraCode/binocular_camera/modejson/igevpp_fp16_256x256.engine";
 
     cv::Mat left = cv::imread(left_path, cv::IMREAD_COLOR);
     cv::Mat right = cv::imread(right_path, cv::IMREAD_COLOR);
@@ -59,7 +59,7 @@ int main(int argc, char** argv) {
     }
 
     IGEV igev(igev_engine);
-    igev.warmup(3);
+    igev.warmup(20);
 
     float disp = 0.0f;
     const auto t0 = std::chrono::steady_clock::now();

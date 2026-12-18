@@ -295,7 +295,7 @@ int main(int argc, char* argv[])
     signal(SIGINT, sigint_handler);
     cudaSetDevice(0);
     const std::string igev_engine_path{
-        "/media/pswaction/Action/CameraCode/binocular_camera/modejson/igevpp_fp16_384x512.engine"};
+        "/media/pswaction/Action/CameraCode/binocular_camera/modejson/igevpp_fp16_256x256.engine"};
     igevpp = new IGEV(igev_engine_path);
     igevpp->warmup(10);
 

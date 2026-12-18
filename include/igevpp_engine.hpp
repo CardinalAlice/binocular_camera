@@ -13,8 +13,8 @@
 
 class IGEV {
 public:
-    static constexpr int kRoiWidth = 512;
-    static constexpr int kRoiHeight = 384;
+    static constexpr int kRoiWidth = 256;
+    static constexpr int kRoiHeight = 256;
     static constexpr float kMaxValidDisparity = 2000.0f;
 
     explicit IGEV(const std::string& engine_file_path);
