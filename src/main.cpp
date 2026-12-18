@@ -48,6 +48,7 @@ DepthCal depth_cal;
 YOLO *gpu_left;
 YOLO *gpu_right;
 gpuBuffer gpu_buffer;
+IGEV *igevpp = nullptr;
 std::unique_ptr<KeyboardGpu> keyboard_gpu;
 RateCalculator calculator;
 // std::string device = "/dev/ttyUSB0";
@@ -183,6 +184,9 @@ void bi_preprocess(DataInThreads& data)
 
 void bi_recognize(DataInThreads& data)
 {
+    static double igev_ms_total = 0.0;
+    static size_t igev_calls = 0;
+    static size_t igev_fallbacks = 0;
     {
         static auto last_time = std::chrono::steady_clock::now();
         static int frame_count = 0;
@@ -190,9 +194,19 @@ void bi_recognize(DataInThreads& data)
         const auto now = std::chrono::steady_clock::now();
         const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(now - last_time).count();
         if (elapsed >= 1000) {
-            std::cout << "[FPS] bi_recognize: " << frame_count << " fps" << std::endl;
+            std::cout << "[FPS] bi_recognize: " << frame_count << " fps";
+            if (igev_calls > 0) {
+                std::cout << " | IGEV: " << (igev_ms_total / igev_calls)
+                          << " ms/帧, 回退率 "
+                          << (100.0 * static_cast<double>(igev_fallbacks) /
+                              static_cast<double>(igev_calls)) << "%";
+            }
+            std::cout << std::endl;
             last_time = now;
             frame_count = 0;
+            igev_ms_total = 0.0;
+            igev_calls = 0;
+            igev_fallbacks = 0;
         }
     }
     cv::Rect left_rect, right_rect, left_crop_rect, right_crop_rect;
@@ -215,6 +229,21 @@ void bi_recognize(DataInThreads& data)
             right_rect,
             left_crop_rect,
             right_crop_rect);
+    }
+
+    if (igevpp != nullptr && !left_rect.empty() && !right_rect.empty()) {
+        const auto igev_t0 = std::chrono::steady_clock::now();
+        float igev_disp = 0.0f;
+        data.igev_valid = igevpp->computeDisparityAtBall(
+            *data.left_corr_gpu, *data.right_corr_gpu, left_rect, right_rect, igev_disp);
+        data.igev_disparity = igev_disp;
+        const auto igev_t1 = std::chrono::steady_clock::now();
+        igev_ms_total += std::chrono::duration_cast<std::chrono::duration<double, std::milli>>(
+                             igev_t1 - igev_t0).count();
+        ++igev_calls;
+        if (!data.igev_valid) {
+            ++igev_fallbacks;
+        }
     }
 
     depth_cal.dispart_calculate(data, left_rect, right_rect);
@@ -265,6 +294,10 @@ int main(int argc, char* argv[])
     // node = std::make_shared<BinocularCameraNode>();
     signal(SIGINT, sigint_handler);
     cudaSetDevice(0);
+    const std::string igev_engine_path{
+        "/media/pswaction/Action/CameraCode/binocular_camera/modejson/igevpp_fp16_384x512.engine"};
+    igevpp = new IGEV(igev_engine_path);
+    igevpp->warmup(10);
 
     const std::string engine_file_path{"/home/pswaction/Action/CameraCode/binocular_camera/modejson/v11s_2617_fp16.engine"};
 
@@ -274,7 +307,7 @@ int main(int argc, char* argv[])
         std::filesystem::path(engine_file_path).parent_path().parent_path();
     keyboard_gpu = std::make_unique<KeyboardGpu>(
         false,
-        false,
+        true,
         false,
         repo_root / "data_gpu");
 
@@ -297,9 +330,9 @@ int main(int argc, char* argv[])
     keyboard_gpu.reset();
     delete gpu_left;
     delete gpu_right;
+    delete igevpp;
     // delete calculator;
     // delete yolov8_l515;
-    // delete igevpp;
     cv::destroyAllWindows();
     // 发送退出命令
     // fprintf(pipe666, "STOP\n");
