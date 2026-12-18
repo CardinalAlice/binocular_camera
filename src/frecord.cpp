@@ -174,7 +174,10 @@ DataInThreads::DataInThreads(DataInThreads&& other) noexcept
       scale_r(other.scale_r),
       x(other.x),
       y(other.y),
-      z(other.z)
+      z(other.z),
+      igev_disparity(other.igev_disparity),
+      igev_valid(other.igev_valid),
+      igev_fallback(other.igev_fallback)
 {
     other.gpu_buffer_owner = nullptr;
     other.left_src_gpu = nullptr;
@@ -192,6 +195,9 @@ DataInThreads::DataInThreads(DataInThreads&& other) noexcept
     other.x = 0.0f;
     other.y = 0.0f;
     other.z = 0.0f;
+    other.igev_disparity = 0.0f;
+    other.igev_valid = false;
+    other.igev_fallback = false;
 }
 
 DataInThreads::~DataInThreads()
@@ -235,7 +241,10 @@ DataInThreads& DataInThreads::operator=(DataInThreads&& other) noexcept
         x = other.x;
         y = other.y;
         z = other.z;
-        
+        igev_disparity = other.igev_disparity;
+        igev_valid = other.igev_valid;
+        igev_fallback = other.igev_fallback;
+
         other.gpu_buffer_owner = nullptr;
         other.left_src_gpu = nullptr;
         other.right_src_gpu = nullptr;
@@ -252,6 +261,9 @@ DataInThreads& DataInThreads::operator=(DataInThreads&& other) noexcept
         other.x = 0.0f;
         other.y = 0.0f;
         other.z = 0.0f;
+        other.igev_disparity = 0.0f;
+        other.igev_valid = false;
+        other.igev_fallback = false;
     }
     return *this;
 }
