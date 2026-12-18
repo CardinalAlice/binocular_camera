@@ -198,3 +198,18 @@ public:
 - **ROI 平移依赖 YOLO 粗略视差**：粗略视差偏差不能超过窗宽余量（右球需在 512 窗内）；
   超出时 IGEV 输出在球处无效 → 回退中心差，保证有输出。
 - **延迟不达标**：依次降低迭代数（12→10→8）重导重编；仍不达标则汇报并讨论 ROI 再缩小。
+
+## 14. 变更记录（2026-12-19）
+
+后续需求确认：**全链路推理 ≥60fps**（每帧 ≤16.7ms），取代“IGEV 段 ≤20ms”指标。其余链路（校正+YOLO 两次推理）约 5.1ms，IGEV 预算 ≤~11.5ms。
+
+实测（RTX 3070，FP16 engine）：512×384 ROI 固定开销 ~13.3ms + 每次 GRU 迭代 ~2.1ms
+（iters=12 为 38.5ms，iters=10 为 34.3ms），任何迭代次数都无法满足 60fps，故调整：
+
+- ROI 由 512×384 改为 **256×256**（仍为原分辨率裁剪，不缩放），`include/igevpp_engine.hpp` 常量同步修改。
+- 迭代次数改为 **4**（iters=8 为 12.00ms、iters=6 为 10.50ms、iters=4 为 9.14ms GPU Compute 均值）。
+- engine 文件名改为 `modejson/igevpp_fp16_256x256.engine`，`src/main.cpp` 与离线测试路径同步。
+- `tools/export_igev.py` 自检输入改为平滑纹理+3px 平移的合成双目对（均匀噪声对迭代 GRU 是病态输入），判定采用稳健中位数：median per-pixel diff ≤0.5px 且 median shift ≤0.1px（符合第 10.2 节中位数误差 <0.1px）。
+- 结果：IGEV wrapper 实测 9.3–9.7ms（GPU Compute 均值 9.14ms），全链路估计 ~14.6ms ≈ 68fps；
+  样本球处视差 `igev_disp=169.301`（PyTorch FP32 169.301，diff 0.000px）。
+- 实机相机未连接，实机端到端 FPS/回退率验证待相机可用时执行。
