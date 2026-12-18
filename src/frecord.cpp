@@ -11,6 +11,7 @@
 ******************************************************************************
 */
 #include "frecord.hpp"
+#include "gpuBuffer.hpp"
 
 /// @brief 创建输出文件
 /// @param foldername 子文件夹名
@@ -128,16 +129,35 @@ void Recorder::PrintToFile()
     this->recordFile->recordfile << std::endl;
 }
 
+void DataInThreads::releaseGpuSlot()
+{
+  if (gpu_buffer_owner != nullptr && gpu_slot >= 0)
+  {
+    gpu_buffer_owner->releaseSlot(gpu_slot);
+  }
+  gpu_buffer_owner = nullptr;
+  gpu_slot = -1;
+  left_src_gpu = nullptr;
+  right_src_gpu = nullptr;
+  left_corr_gpu = nullptr;
+  right_corr_gpu = nullptr;
+}
 
 DataInThreads::DataInThreads(DataInThreads&& other) noexcept 
     : left_src(std::move(other.left_src)),
       right_src(std::move(other.right_src)),
       left_corr(std::move(other.left_corr)),
       right_corr(std::move(other.right_corr)),
+      gpu_buffer_owner(other.gpu_buffer_owner),
+      left_src_gpu(other.left_src_gpu),
+      right_src_gpu(other.right_src_gpu),
+      left_corr_gpu(other.left_corr_gpu),
+      right_corr_gpu(other.right_corr_gpu),
       left_resized(std::move(other.left_resized)),
       right_resized(std::move(other.right_resized)),
       top_left(std::move(other.top_left)),
       top_right(std::move(other.top_right)),
+      gpu_slot(other.gpu_slot),
       timestamps(std::move(other.timestamps)),
       left_timestamp(std::move(other.left_timestamp)),
       right_timestamp(std::move(other.right_timestamp)),
@@ -154,8 +174,17 @@ DataInThreads::DataInThreads(DataInThreads&& other) noexcept
       scale_r(other.scale_r),
       x(other.x),
       y(other.y),
-      z(other.z)
+      z(other.z),
+      igev_disparity(other.igev_disparity),
+      igev_valid(other.igev_valid),
+      igev_fallback(other.igev_fallback)
 {
+    other.gpu_buffer_owner = nullptr;
+    other.left_src_gpu = nullptr;
+    other.right_src_gpu = nullptr;
+    other.left_corr_gpu = nullptr;
+    other.right_corr_gpu = nullptr;
+    other.gpu_slot = -1;
     other.left_obj_x = 0;
     other.left_obj_y = 0;
     other.right_obj_x = 0;
@@ -166,19 +195,34 @@ DataInThreads::DataInThreads(DataInThreads&& other) noexcept
     other.x = 0.0f;
     other.y = 0.0f;
     other.z = 0.0f;
+    other.igev_disparity = 0.0f;
+    other.igev_valid = false;
+    other.igev_fallback = false;
+}
+
+DataInThreads::~DataInThreads()
+{
+  releaseGpuSlot();
 }
 
 DataInThreads& DataInThreads::operator=(DataInThreads&& other) noexcept
 {
     if (this != &other) {
+        releaseGpuSlot();
         left_src = std::move(other.left_src);
         right_src = std::move(other.right_src);
         left_corr = std::move(other.left_corr);
         right_corr = std::move(other.right_corr);
+        gpu_buffer_owner = other.gpu_buffer_owner;
+        left_src_gpu = other.left_src_gpu;
+        right_src_gpu = other.right_src_gpu;
+        left_corr_gpu = other.left_corr_gpu;
+        right_corr_gpu = other.right_corr_gpu;
         left_resized = std::move(other.left_resized);
         right_resized = std::move(other.right_resized);
         top_left = std::move(other.top_left);
         top_right = std::move(other.top_right);
+        gpu_slot = other.gpu_slot;
         timestamps = std::move(other.timestamps);
         left_timestamp = std::move(other.left_timestamp);
         right_timestamp = std::move(other.right_timestamp);
@@ -197,7 +241,16 @@ DataInThreads& DataInThreads::operator=(DataInThreads&& other) noexcept
         x = other.x;
         y = other.y;
         z = other.z;
-        
+        igev_disparity = other.igev_disparity;
+        igev_valid = other.igev_valid;
+        igev_fallback = other.igev_fallback;
+
+        other.gpu_buffer_owner = nullptr;
+        other.left_src_gpu = nullptr;
+        other.right_src_gpu = nullptr;
+        other.left_corr_gpu = nullptr;
+        other.right_corr_gpu = nullptr;
+        other.gpu_slot = -1;
         other.left_obj_x = 0;
         other.left_obj_y = 0;
         other.right_obj_x = 0;
@@ -208,68 +261,10 @@ DataInThreads& DataInThreads::operator=(DataInThreads&& other) noexcept
         other.x = 0.0f;
         other.y = 0.0f;
         other.z = 0.0f;
+        other.igev_disparity = 0.0f;
+        other.igev_valid = false;
+        other.igev_fallback = false;
     }
     return *this;
 }
 
-DataInThreads::DataInThreads(const DataInThreads& other)
-    : left_src(other.left_src.clone()),
-      right_src(other.right_src.clone()),
-      left_corr(other.left_corr.clone()),
-      right_corr(other.right_corr.clone()),
-      left_resized(other.left_resized.clone()),
-      right_resized(other.right_resized.clone()),
-      top_left(other.top_left),
-      top_right(other.top_right),
-      timestamps(other.timestamps),
-      left_timestamp(std::move(other.left_timestamp)),
-      right_timestamp(std::move(other.right_timestamp)),
-      left_ball_objects(other.left_ball_objects),
-      right_ball_objects(other.right_ball_objects),
-      left_cropped_frame(other.left_cropped_frame.clone()),
-      right_cropped_frame(other.right_cropped_frame.clone()),
-      left_obj_x(other.left_obj_x),
-      left_obj_y(other.left_obj_y),
-      right_obj_x(other.right_obj_x),
-      crop_l(other.crop_l),
-      crop_r(other.crop_r),
-      scale_l(other.scale_l),
-      scale_r(other.scale_r),
-      x(other.x),
-      y(other.y),
-      z(other.z)
-{}
-
-DataInThreads& DataInThreads::operator=(const DataInThreads& other)
-{
-    if(this != &other)
-    {
-        left_src = other.left_src.clone();
-        right_src = other.right_src.clone();
-        left_corr = other.left_corr.clone();
-        right_corr = other.right_corr.clone();
-        left_resized = other.left_resized.clone();
-        right_resized = other.right_resized.clone();
-        top_left = other.top_left;
-        top_right = other.top_right;
-        timestamps = other.timestamps;
-        left_timestamp = std::move(other.left_timestamp),
-        right_timestamp = std::move(other.right_timestamp),
-        left_ball_objects = other.left_ball_objects;
-        right_ball_objects = other.right_ball_objects;
-        left_cropped_frame = other.left_cropped_frame.clone();
-        right_cropped_frame = other.right_cropped_frame.clone();
-        
-        left_obj_x = other.left_obj_x;
-        left_obj_y = other.left_obj_y;
-        right_obj_x = other.right_obj_x;
-        crop_l = other.crop_l;
-        crop_r = other.crop_r;
-        scale_l = other.scale_l;
-        scale_r = other.scale_r;
-        x = other.x;
-        y = other.y;
-        z = other.z;
-    }
-    return *this;
-}

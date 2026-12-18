@@ -12,3 +12,5 @@
 /modeTest/IGEV++/pic/
 /modejson/
 /.codex
+/.venv-igev/
+/tools/__pycache__/

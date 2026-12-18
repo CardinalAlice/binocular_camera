@@ -1,15 +1,18 @@
 #include "depth_calculating.hpp"
 #include <opencv2/imgproc.hpp>
-#include </home/pswaction/opencv/opencv_contrib/modules/ximgproc/include/opencv2/ximgproc.hpp>
 
-DepthCal::DepthCal():point_cloud(new PointCloud<pcl::PointXYZ>)
+DepthCal::DepthCal()
 // ,recorder3("校正帧率")
 {
     calculate_remapping_matrix(imageSize);
-    // cu_mapLx = ::cv::cuda::GpuMat(mapLx);
-    // cu_mapLy = ::cv::cuda::GpuMat(mapLy);
-    // cu_mapRx = ::cv::cuda::GpuMat(mapRx);
-    // cu_mapRy = ::cv::cuda::GpuMat(mapRy);
+    cu_mapLx = ::cv::cuda::GpuMat(mapLx);
+    cu_mapLy = ::cv::cuda::GpuMat(mapLy);
+    cu_mapRx = ::cv::cuda::GpuMat(mapRx);
+    cu_mapRy = ::cv::cuda::GpuMat(mapRy);
+    srcGpuMatL_.create(1200, 1920, CV_8UC3);
+    srcGpuMatR_.create(1200, 1920, CV_8UC3);
+    dstGpuMatL_.create(1200, 1920, CV_8UC3);
+    dstGpuMatR_.create(1200, 1920, CV_8UC3);
 }
 
 DepthCal::~DepthCal(){
@@ -23,10 +26,14 @@ DepthCal::~DepthCal(){
  * @details 
 */
 void DepthCal::calculate_remapping_matrix(cv::Size imageSize){
-    stereoRectify(cameraMatrixL, distCoeffL, cameraMatrixR, distCoeffR, imageSize, R, T, 
+    stereoRectify(cameraMatrixL, distCoeffL, cameraMatrixR, distCoeffR, imageSize, R, T,
         Rl, Rr, Pl, Pr, Q, CALIB_ZERO_DISPARITY, 0, imageSize, &validROIL, &validROIR);
-    initUndistortRectifyMap(cameraMatrixL, distCoeffL, Rl, Pr, imageSize, CV_16SC2, mapLx, mapLy);
-	initUndistortRectifyMap(cameraMatrixR, distCoeffR, Rr, Pr, imageSize, CV_16SC2, mapRx, mapRy);
+    rect_fx = Pl.at<double>(0, 0);
+    rect_fy = Pl.at<double>(1, 1);
+    rect_cx = Pl.at<double>(0, 2);
+    rect_cy = Pl.at<double>(1, 2);
+    initUndistortRectifyMap(cameraMatrixL, distCoeffL, Rl, Pl, imageSize, CV_32FC1, mapLx, mapLy);
+	initUndistortRectifyMap(cameraMatrixR, distCoeffR, Rr, Pr, imageSize, CV_32FC1, mapRx, mapRy);
 }
 
 /**
@@ -36,39 +43,108 @@ void DepthCal::calculate_remapping_matrix(cv::Size imageSize){
  * @details 使用get_rectifyImageL()和get_rectifyImageR()来获得矫正后的图像
 */
 bool DepthCal::stereo_correction(const Mat& input_img_l, const Mat& input_img_r){
-    if(input_img_l.empty() || input_img_r.empty()) {
-    return 1;
-    }
-    if(!input_img_l.empty() && !input_img_r.empty()){
-
-        // cv::cuda::GpuMat gpuMatl(input_img_l);
-        // cv::cuda::GpuMat gpuMatr(input_img_r);
-        // cv::cuda::GpuMat getgpuMatr, getgpuMatl;
-        // cv::cuda::remap(gpuMatl, getgpuMatl, cu_mapLx, cu_mapLy, INTER_LINEAR);
-        // cv::cuda::remap(gpuMatr, getgpuMatr, cu_mapRx, cu_mapRy, INTER_LINEAR);
-        // getgpuMatl.download(rectifyImageL);
-        // getgpuMatr.download(rectifyImageR);
+    if(!input_img_l.empty() && !input_img_r.empty()) {
+        srcGpuMatL_.upload(input_img_l, stream_left_);
+        srcGpuMatR_.upload(input_img_r,stream_right_);
+        cv::cuda::remap(srcGpuMatL_, dstGpuMatL_, cu_mapLx, cu_mapLy, INTER_LINEAR, BORDER_CONSTANT, Scalar(), stream_left_);
+        cv::cuda::remap(srcGpuMatR_, dstGpuMatR_, cu_mapRx, cu_mapRy, INTER_LINEAR, BORDER_CONSTANT, Scalar(), stream_right_);
+        dstGpuMatL_.download(rectifyImageL, stream_left_);
+        dstGpuMatR_.download(rectifyImageR, stream_right_);
+        stream_left_.waitForCompletion();
+        stream_right_.waitForCompletion();
     // Size imageSize = input_img_l.size();
     // calculate_remapping_matrix(imageSize);
 	// 畸变矫正及立体矫正
-    remap(input_img_l, rectifyImageL, mapLx, mapLy, INTER_LINEAR);
-	remap(input_img_r, rectifyImageR, mapRx, mapRy, INTER_LINEAR);
+    // remap(input_img_l, rectifyImageL, mapLx, mapLy, INTER_LINEAR);
+	// remap(input_img_r, rectifyImageR, mapRx, mapRy, INTER_LINEAR);
 
         // std::cout << "计算帧数喽" << std::endl;
         // recorder3.PushToRecord(666,"校正帧率");
         // recorder3.PrintToFile();
 
     // // 显示矫正后的图像并画线
-    // Mat concat_img;
-    // hconcat(rectifyImageL, rectifyImageR, concat_img);
-    // for (int i = 0; i < concat_img.rows; i += 50){
-    //     line(concat_img, Point(0, i), Point(concat_img.cols, i), Scalar(0, 255, 0), 1, 8);
-    // }
+    // {
+    //     Mat concat_img;
+    //     hconcat(rectifyImageL, rectifyImageR, concat_img);
+    //     for (int i = 0; i < concat_img.rows; i += 50){
+    //         line(concat_img, Point(0, i), Point(concat_img.cols, i), Scalar(0, 255, 0), 1, 8);
+    //     }
     //
-    // namedWindow("concat_img", WINDOW_NORMAL);
-    // imshow("concat_img", concat_img);
-    return 1;
+    //     namedWindow("concat_img", WINDOW_NORMAL);
+    //     imshow("concat_img", concat_img);
+    // }
+    return true;
     }
+    return false;
+}
+
+bool DepthCal::stereo_correction(const cv::cuda::GpuMat& input_img_l,
+                                 const cv::cuda::GpuMat& input_img_r,
+                                 cv::cuda::GpuMat& output_img_l,
+                                 cv::cuda::GpuMat& output_img_r) {
+    if (input_img_l.empty() || input_img_r.empty()) {
+        return false;
+    }
+
+    cv::cuda::remap(
+        input_img_l,
+        output_img_l,
+        cu_mapLx,
+        cu_mapLy,
+        INTER_LINEAR,
+        BORDER_CONSTANT,
+        Scalar(),
+        stream_left_);
+    cv::cuda::remap(
+        input_img_r,
+        output_img_r,
+        cu_mapRx,
+        cu_mapRy,
+        INTER_LINEAR,
+        BORDER_CONSTANT,
+        Scalar(),
+        stream_right_);
+    stream_left_.waitForCompletion();
+    stream_right_.waitForCompletion();
+    return true;
+}
+
+void DepthCal::dispart_calculate(DataInThreads& data, const cv::Rect2f left_rect, const cv::Rect2f right_rect)
+{
+    if (left_rect.empty() || right_rect.empty()) {
+        data.left_obj_x = 0.0f;
+        data.left_obj_y = 0.0f;
+        data.right_obj_x = 0.0f;
+        data.right_obj_y = 0.0f;
+        data.x = 0.0f;
+        data.y = 0.0f;
+        data.z = 0.0f;
+        return;
+    }
+
+    data.left_obj_x = left_rect.x + left_rect.width / 2;
+    data.left_obj_y = left_rect.y + left_rect.height / 2;
+    data.right_obj_x = right_rect.x + right_rect.width / 2;
+    data.right_obj_y = right_rect.y + right_rect.height / 2;
+
+    const float disp = data.igev_valid ? data.igev_disparity
+                                       : data.left_obj_x - data.right_obj_x;
+    data.igev_fallback = !data.igev_valid;
+
+    if (disp < 1e-6f) {
+        std::cout << "[Warning] 视差无效，左右相机反了或出现误识别" << std::endl;
+        data.x = 0.0f;
+        data.y = 0.0f;
+        data.z = 0.0f;
+        return;
+    }
+
+    const float z = static_cast<float>(rect_fx * baseline / disp);
+    const float x = (data.left_obj_x - static_cast<float>(rect_cx)) * z / static_cast<float>(rect_fx);
+    const float y = (static_cast<float>(rect_cy) - data.left_obj_y) * z / static_cast<float>(rect_fy);
+    data.x = x;
+    data.y = 0.913545f * y + 0.406737f * z;
+    data.z = -0.406737f * y + 0.913545f * z;
 }
 
 /**

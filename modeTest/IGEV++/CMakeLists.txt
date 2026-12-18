@@ -85,16 +85,7 @@ include_directories(
   ${PCL_INCLUDE_DIRS}
   ${Eigen3_INCLUDE_DIRS}
   ${TENSORRT_DIR}/include
-  # MVSDK 头文件所在位置(如果有需要)
-  # /home/action/MVSDK/include
-  
-  # 你的包内头文件
-  ${CMAKE_SOURCE_DIR}/inc
-
-  # 其他 ROS 头文件(一般包含在 /opt/ros/... 里)
-#  /opt/ros/humble/include/
-#  /opt/ros/humble/include/message_filters
-#  /opt/ros/humble/include/pcl_msgs
+  ${CMAKE_CURRENT_SOURCE_DIR}/../../include
 )
 
 # =========================================
@@ -104,9 +95,12 @@ include_directories(
 
 #add_executable(binocular_camera src/frecord.cpp ${SOURCE_LIST})
 
-add_executable(IGEV++
-        src/main.cpp
-        src/igevpp_engine.cpp
+link_directories(${TENSORRT_DIR}/lib)
+
+add_executable(igev_roi_test
+        src/igev_roi_test.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/../../src/igevpp_engine.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/../../src/yolo.cpp
 )
 
 
@@ -119,20 +113,13 @@ add_executable(IGEV++
 #    同时检查它们是不是以别的名字出现。
 # 2) MVSDK: 确认libMVSDK.so是否真的叫这个名字
 # 3) 其他第三方库
-target_link_libraries(IGEV++
-  # TensorRT
+target_link_libraries(igev_roi_test
   nvinfer
   nvinfer_plugin
   cudart
-
-  # 你从 PCL / OpenCV / CUDA / realsense2 里抽象出来的库
-  # PCL 一般需要的 ${PCL_LIBRARIES}，OpenCV 用 ${OpenCV_LIBS} 等
   ${OpenCV_LIBS}
   ${PCL_LIBRARIES}
   ${realsense2_LIBRARY}
-  
-  # MVSDK
-  # MVSDK
 )
 
 # =========================================
