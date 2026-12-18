@@ -74,6 +74,7 @@ private:
     Size imageSize = Size(imageWidth, imageHeight);
     Mat Rl, Rr, Pl, Pr, Q;                  // 校正旋转矩阵R，投影矩阵P 重投影矩阵Q
     Rect validROIL, validROIR;              // 图像校正之后，会对图像进行裁剪，这里的validROI就是指裁剪之后的区域
+    double rect_fx = 0.0, rect_fy = 0.0, rect_cx = 0.0, rect_cy = 0.0; // 矫正后投影参数（来自 Pl）
     Mat mapLx, mapLy, mapRx, mapRy;         // 映射表
     Mat rectifyImageL, rectifyImageR;       // 矫正后的图像
     Mat disparity_matrix;                   // 计算出的视差矩阵

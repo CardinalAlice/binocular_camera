@@ -157,6 +157,9 @@ struct DataInThreads
   float x = 0.0f;
   float y = 0.0f;
   float z = 0.0f;
+  float igev_disparity = 0.0f;   // IGEV++ 球处视差（像素，矫正图全分辨率单位）
+  bool  igev_valid     = false;  // IGEV++ 是否给出可信视差
+  bool  igev_fallback  = false;  // 本帧是否回退到中心差视差
 
 };
 
