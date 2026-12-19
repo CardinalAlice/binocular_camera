@@ -1,5 +1,5 @@
-#ifndef IGEVPP_ENGINE_HPP
-#define IGEVPP_ENGINE_HPP
+#ifndef FFS_ENGINE_HPP
+#define FFS_ENGINE_HPP
 
 #include <opencv2/opencv.hpp>
 #include <opencv2/core/cuda.hpp>
@@ -11,17 +11,31 @@
 
 #include "common.hpp"
 
-class IGEV {
+class FFSStereo {
 public:
-    static constexpr int kRoiWidth = 256;
-    static constexpr int kRoiHeight = 256;
+    static constexpr int kRoiWidth = 400;
+    static constexpr int kRoiHeight = 400;
+    // FFS 输入宽高必须能被 32 整除；400x400 ROI 四周各复制补齐 8px 到 416x416。
+    static constexpr int kModelWidth = 416;
+    static constexpr int kModelHeight = 416;
+    static constexpr int kModelPadX = (kModelWidth - kRoiWidth) / 2;
+    static constexpr int kModelPadY = (kModelHeight - kRoiHeight) / 2;
+    // 模型 max_disp=320；把球处残余视差偏置到 128px，避免背景落入负视差区，
+    // 同时为球框上下留出余量。
+    static constexpr int kResidualBias = 128;
     static constexpr float kMaxValidDisparity = 2000.0f;
 
-    explicit IGEV(const std::string& engine_file_path);
-    ~IGEV();
+    static_assert(kModelWidth >= kRoiWidth && kModelHeight >= kRoiHeight,
+                  "FFS model input must be at least as large as the ROI");
+    static_assert((kModelWidth - kRoiWidth) % 2 == 0 &&
+                      (kModelHeight - kRoiHeight) % 2 == 0,
+                  "FFS padding must be symmetric");
 
-    IGEV(const IGEV&) = delete;
-    IGEV& operator=(const IGEV&) = delete;
+    explicit FFSStereo(const std::string& engine_file_path);
+    ~FFSStereo();
+
+    FFSStereo(const FFSStereo&) = delete;
+    FFSStereo& operator=(const FFSStereo&) = delete;
 
     void warmup(int times = 10);
 
@@ -37,6 +51,7 @@ private:
     void copyRoiToInput(const cv::cuda::GpuMat& image, const cv::Rect& roi,
                         std::vector<cv::cuda::GpuMat>& chw);
     bool infer();
+    void captureGraph();
     float sampleMedian(const cv::Rect& rect_in_roi) const;
 
     nvinfer1::ICudaEngine*       engine_ = nullptr;
@@ -53,12 +68,17 @@ private:
     void*  left_dev_ = nullptr;
     void*  right_dev_ = nullptr;
     void*  output_dev_ = nullptr;
-    float* output_host_ = nullptr;
+    void*  output_host_ = nullptr;
+    size_t output_elem_size_ = sizeof(float);
+    bool   output_is_fp16_ = false;
+    cudaGraphExec_t graph_exec_ = nullptr;
+    bool   graph_capture_attempted_ = false;
 
-    cv::cuda::GpuMat rgb_tmp_;
-    cv::cuda::GpuMat float_tmp_;
+    cv::cuda::GpuMat rgb_roi_;
+    std::vector<cv::cuda::GpuMat> rgb_planes_;
+    std::vector<cv::cuda::GpuMat> padded_planes_;
     std::vector<cv::cuda::GpuMat> left_chw_;
     std::vector<cv::cuda::GpuMat> right_chw_;
 };
 
-#endif // IGEVPP_ENGINE_HPP
+#endif // FFS_ENGINE_HPP

@@ -8,7 +8,7 @@
 #include <opencv2/opencv.hpp>
 #include <opencv2/core/cuda.hpp>
 
-#include "igevpp_engine.hpp"
+#include "ffs_engine.hpp"
 #include "yolo.hpp"
 
 int main(int argc, char** argv) {
@@ -20,12 +20,13 @@ int main(int argc, char** argv) {
         argc > 2 ? argv[2]
                  : "/media/pswaction/Action/CameraCode/binocular_camera/data/right_corr/"
                    "2026-3-19-18-56-29-290482.png";
-    const std::string dump_prefix = argc > 3 ? argv[3] : "/tmp/igev_roi_20260319";
+    const std::string dump_prefix = argc > 3 ? argv[3] : "/tmp/ffs_roi_20261220";
 
     const std::string yolo_engine =
         "/media/pswaction/Action/CameraCode/binocular_camera/modejson/v11s_2617_fp16.engine";
-    const std::string igev_engine =
-        "/media/pswaction/Action/CameraCode/binocular_camera/modejson/igevpp_fp16_256x256.engine";
+    const std::string ffs_engine =
+        "/media/pswaction/Action/CameraCode/binocular_camera/modejson/"
+        "ffs_416_d320_i1_raw_rgb_fp16.engine";
 
     cv::Mat left = cv::imread(left_path, cv::IMREAD_COLOR);
     cv::Mat right = cv::imread(right_path, cv::IMREAD_COLOR);
@@ -58,43 +59,45 @@ int main(int argc, char** argv) {
         std::cout << "[info] no detection, synthetic bbox used\n";
     }
 
-    IGEV igev(igev_engine);
-    igev.warmup(20);
+    FFSStereo ffs(ffs_engine);
+    ffs.warmup(20);
 
     float disp = 0.0f;
     const auto t0 = std::chrono::steady_clock::now();
-    const bool ok = igev.computeDisparityAtBall(gl, gr, left_rect, right_rect, disp);
+    const bool ok = ffs.computeDisparityAtBall(gl, gr, left_rect, right_rect, disp);
     const auto t1 = std::chrono::steady_clock::now();
     const double ms =
         std::chrono::duration_cast<std::chrono::duration<double, std::milli>>(t1 - t0).count();
-    const float rough =
-        (left_rect.x + left_rect.width * 0.5f) - (right_rect.x + right_rect.width * 0.5f);
-    std::cout << "rough_disp=" << rough << " igev_disp=" << (ok ? disp : -1.0f)
+    const float cx_left = left_rect.x + left_rect.width * 0.5f;
+    const float cy_left = left_rect.y + left_rect.height * 0.5f;
+    const float cx_right = right_rect.x + right_rect.width * 0.5f;
+    const float rough = cx_left - cx_right;
+    std::cout << "rough_disp=" << rough << " ffs_disp=" << (ok ? disp : -1.0f)
               << " ok=" << ok << " time=" << ms << " ms" << std::endl;
 
-    const int lx = std::clamp(
-        static_cast<int>(std::lround(left_rect.x + left_rect.width * 0.5f)) - IGEV::kRoiWidth / 2,
-        0, gl.cols - IGEV::kRoiWidth);
-    const int ly = std::clamp(
-        static_cast<int>(std::lround(left_rect.y + left_rect.height * 0.5f)) - IGEV::kRoiHeight / 2,
-        0, gl.rows - IGEV::kRoiHeight);
-    const int rx = std::clamp(lx - static_cast<int>(std::lround(rough)), 0,
-                              gr.cols - IGEV::kRoiWidth);
+    const int left_u = FFSStereo::kRoiWidth / 2 + FFSStereo::kResidualBias / 2;
+    const int right_u = FFSStereo::kRoiWidth / 2 - FFSStereo::kResidualBias / 2;
+    const int lx = std::clamp(static_cast<int>(std::lround(cx_left)) - left_u,
+                              0, gl.cols - FFSStereo::kRoiWidth);
+    const int ly = std::clamp(static_cast<int>(std::lround(cy_left)) - FFSStereo::kRoiHeight / 2,
+                              0, gl.rows - FFSStereo::kRoiHeight);
+    const int rx = std::clamp(static_cast<int>(std::lround(cx_right)) - right_u,
+                              0, gr.cols - FFSStereo::kRoiWidth);
 
     cv::imwrite(dump_prefix + "_left.png",
-                left(cv::Rect(lx, ly, IGEV::kRoiWidth, IGEV::kRoiHeight)).clone());
+                left(cv::Rect(lx, ly, FFSStereo::kRoiWidth, FFSStereo::kRoiHeight)).clone());
     cv::imwrite(dump_prefix + "_right.png",
-                right(cv::Rect(rx, ly, IGEV::kRoiWidth, IGEV::kRoiHeight)).clone());
+                right(cv::Rect(rx, ly, FFSStereo::kRoiWidth, FFSStereo::kRoiHeight)).clone());
 
     cv::Rect ball_in_roi(left_rect.x - lx, left_rect.y - ly,
                          left_rect.width, left_rect.height);
-    ball_in_roi &= cv::Rect(0, 0, IGEV::kRoiWidth, IGEV::kRoiHeight);
+    ball_in_roi &= cv::Rect(0, 0, FFSStereo::kRoiWidth, FFSStereo::kRoiHeight);
 
     std::ofstream meta(dump_prefix + "_meta.txt");
     meta << "origin_delta " << (lx - rx) << "\n";
     meta << "bbox " << ball_in_roi.x << " " << ball_in_roi.y << " "
          << ball_in_roi.width << " " << ball_in_roi.height << "\n";
-    meta << "igev_disp " << (ok ? disp : -1.0f) << "\n";
+    meta << "ffs_disp " << (ok ? disp : -1.0f) << "\n";
     std::cout << "dumped ROIs to " << dump_prefix << "_{left,right}.png, meta="
               << dump_prefix << "_meta.txt" << std::endl;
     return ok ? 0 : 2;

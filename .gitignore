@@ -10,7 +10,11 @@
 /modeTest/IGEV++/.idea/
 /modeTest/IGEV++/cmake-build-debug/
 /modeTest/IGEV++/pic/
+/modeTest/FFS/build/
+/modeTest/FFS/.idea/
+/modeTest/FFS/cmake-build-debug/
 /modejson/
 /.codex
 /.venv-igev/
+/.venv-ffs/
 /tools/__pycache__/

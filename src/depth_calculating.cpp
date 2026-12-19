@@ -127,9 +127,9 @@ void DepthCal::dispart_calculate(DataInThreads& data, const cv::Rect2f left_rect
     data.right_obj_x = right_rect.x + right_rect.width / 2;
     data.right_obj_y = right_rect.y + right_rect.height / 2;
 
-    const float disp = data.igev_valid ? data.igev_disparity
+    const float disp = data.ffs_valid ? data.ffs_disparity
                                        : data.left_obj_x - data.right_obj_x;
-    data.igev_fallback = !data.igev_valid;
+    data.ffs_fallback = !data.ffs_valid;
 
     if (disp < 1e-6f) {
         std::cout << "[Warning] 视差无效，左右相机反了或出现误识别" << std::endl;

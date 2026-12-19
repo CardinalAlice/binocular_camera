@@ -80,6 +80,7 @@ link_directories(${CUDA_LIBRARY_DIRS})
 # =========================================
 include_directories(
   ${CUDA_INCLUDE_DIRS}
+  ${CUDA_TOOLKIT_INCLUDE}
   ${realsense2_INCLUDE_DIR}
   ${OpenCV_INCLUDE_DIRS}
   ${PCL_INCLUDE_DIRS}
@@ -98,6 +99,10 @@ include_directories(
 #  /opt/ros/humble/include/pcl_msgs
 )
 
+if(CUDA_TOOLKIT_INCLUDE)
+  add_compile_options(-I${CUDA_TOOLKIT_INCLUDE})
+endif()
+
 # =========================================
 # 源文件
 # =========================================
@@ -112,7 +117,7 @@ add_executable(binocular_camera
         src/frecord.cpp
         src/depth_calculating.cpp
         src/yolov8.cpp
-        src/igevpp_engine.cpp
+        src/ffs_engine.cpp
         src/speed_calculating.cpp
         src/coordinate_transformation.cpp
         src/serial.cpp
